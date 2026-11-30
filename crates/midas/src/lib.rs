@@ -20,6 +20,7 @@ pub mod commander;
 pub mod config;
 pub mod error;
 pub mod migration;
+pub mod schema;
 pub mod sequel;
 pub mod sqlx;
 

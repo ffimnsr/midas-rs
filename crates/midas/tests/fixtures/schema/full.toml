@@ -1,0 +1,252 @@
+version = 1
+
+[project]
+dialect = "postgres"
+default_schema = "public"
+
+[[schema]]
+name = "app"
+
+[[extension]]
+name = "pgcrypto"
+
+[[extension]]
+name = "moddatetime"
+
+[[enum]]
+schema = "app"
+name = "job_status"
+values = ["draft", "published", "closed", "archived"]
+
+[[enum]]
+schema = "app"
+name = "salary_timeframe"
+values = ["hourly", "daily", "weekly", "semi_monthly", "monthly", "quarterly", "annually"]
+
+[[composite]]
+schema = "app"
+name = "salary_detail"
+
+[[composite.field]]
+name = "upper_limit"
+type = "text"
+
+[[composite.field]]
+name = "lower_limit"
+type = "text"
+
+[[composite.field]]
+name = "currency"
+type = "varchar(10)"
+
+[[composite.field]]
+name = "timeframe"
+type = "app.salary_timeframe"
+
+[[table]]
+schema = "app"
+name = "users"
+comment = "Application users"
+primary_key = ["id"]
+row_level_security = true
+
+[[table.column]]
+name = "id"
+type = "bigint"
+nullable = false
+identity = { start = 10000 }
+
+[[table.column]]
+name = "public_id"
+type = "varchar(90)"
+nullable = false
+unique = true
+
+[[table.column]]
+name = "zitadel_id"
+type = "uuid"
+nullable = false
+unique = true
+
+[[table.column]]
+name = "created_at"
+type = "timestamptz"
+nullable = false
+default = { expr = "current_timestamp" }
+
+[[table.column]]
+name = "updated_at"
+type = "timestamptz"
+nullable = false
+default = { expr = "current_timestamp" }
+
+[[table.constraint]]
+name = "users_public_id_length"
+type = "check"
+expr = "char_length(public_id) >= 3"
+
+[[trigger]]
+schema = "app"
+name = "users_touch_updated_at"
+table = "users"
+timing = "before"
+events = ["update"]
+for_each = "row"
+execute = { function = "moddatetime", args = ["updated_at"] }
+
+[[table]]
+schema = "app"
+name = "organizations"
+primary_key = ["id"]
+row_level_security = true
+
+[[table.column]]
+name = "id"
+type = "bigint"
+nullable = false
+identity = true
+
+[[table.column]]
+name = "owner_id"
+type = "bigint"
+nullable = false
+references = { schema = "app", table = "users", on_delete = "cascade" }
+
+[[table.column]]
+name = "name"
+type = "text"
+nullable = false
+
+[[table]]
+schema = "app"
+name = "jobs"
+primary_key = ["id"]
+row_level_security = true
+
+[[table.column]]
+name = "id"
+type = "varchar(24)"
+nullable = false
+
+[[table.column]]
+name = "organization_id"
+type = "bigint"
+references = { schema = "app", table = "organizations", on_delete = "cascade" }
+
+[[table.column]]
+name = "title"
+type = "varchar(300)"
+nullable = false
+
+[[table.column]]
+name = "description"
+type = "text"
+nullable = false
+
+[[table.column]]
+name = "status"
+type = "app.job_status"
+nullable = false
+default = "draft"
+
+[[table.column]]
+name = "salary"
+type = "app.salary_detail"
+default = { expr = "row('5', '10', 'USD', 'hourly')::app.salary_detail" }
+
+[[table.column]]
+name = "fts"
+type = "tsvector"
+generated = { expr = "to_tsvector('english', description || ' ' || title)", stored = true }
+
+[[table.index]]
+name = "jobs_fts_idx"
+method = "gin"
+columns = ["fts"]
+
+[[table.index]]
+name = "jobs_active_idx"
+columns = [
+  { column = "organization_id" },
+  { column = "created_at", order = "desc" },
+]
+where = "status = 'published'"
+
+[[policy]]
+schema = "app"
+name = "jobs_are_publicly_readable"
+table = "jobs"
+command = "select"
+roles = ["public"]
+using = "true"
+
+[[policy]]
+schema = "app"
+name = "job_owner_can_write"
+table = "jobs"
+command = "all"
+roles = ["authenticated"]
+using = "app.is_org_member(organization_id)"
+with_check = "app.is_org_member(organization_id)"
+
+[[function]]
+schema = "app"
+name = "is_org_member"
+args = [{ name = "org_id", type = "bigint" }]
+returns = "boolean"
+language = "sql"
+volatility = "stable"
+security = "definer"
+body = """
+select exists (
+  select 1
+  from app.organization_members m
+  where m.organization_id = org_id
+    and m.user_id = app.current_user_id()
+)
+"""
+
+[[role]]
+name = "app_reader"
+login = false
+inherit = true
+
+[[role]]
+name = "app_writer"
+login = false
+inherit = true
+member_of = ["app_reader"]
+
+[[grant]]
+on = "schema app"
+to = ["app_reader", "app_writer"]
+privileges = ["usage"]
+
+[[grant]]
+on = "table app.jobs"
+to = ["app_reader"]
+privileges = ["select"]
+
+[[grant]]
+on = "table app.jobs"
+to = ["app_writer"]
+privileges = ["select", "insert", "update", "delete"]
+
+[[default_privilege]]
+in_schema = "app"
+on_type = "tables"
+to = ["app_reader"]
+privileges = ["select"]
+
+[[raw]]
+name = "pgrest_reload"
+dialects = ["postgres"]
+transaction = false
+up = """
+create event trigger pgrst_ddl_watch
+  on ddl_command_end
+  execute procedure pgrst_ddl_watch();
+"""
+down = """
+drop event trigger if exists pgrst_ddl_watch;
+"""

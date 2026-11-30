@@ -749,105 +749,105 @@ Roadmap reference: WS3, M3; audit section 9.6.
 
 ### 3.1 AST and parser
 
-- [ ] Add `crates/midas/src/schema/ast.rs`.
-  - [ ] Define serde structs for top-level `version`, `project`, `schema`,
+- [x] Add `crates/midas/src/schema/ast.rs`.
+  - [x] Define serde structs for top-level `version`, `project`, `schema`,
         `extension`, `enum`, `domain`, `composite`, `range`, `collation`,
         `sequence`, `table`, `view`, `function`, `procedure`, `trigger`,
         `policy`, `role`, `grant`, `default_privilege`, `publication`,
         `statistics`, `raw`, `ignore`.
-  - [ ] Add `#[serde(deny_unknown_fields)]` to every struct.
-  - [ ] Represent shorthand fields with untagged enums:
+  - [x] Add `#[serde(deny_unknown_fields)]` to every struct.
+  - [x] Represent shorthand fields with untagged enums:
         `bool | Table`, `String | Table`, `String | Vec<String>`.
-- [ ] Add `crates/midas/src/schema/parse.rs`.
-  - [ ] `parse_file(path) -> Result<ast::File>`.
-  - [ ] `parse_dir(path) -> Result<ast::File>` merging `*.toml` in filename order.
-  - [ ] Reject duplicate object names and duplicate top-level keys.
-  - [ ] Report semantic errors with file path and TOML span.
-- [ ] Add parser tests:
-  - [ ] Full `docs/dsl.md` example parses.
-  - [ ] Unknown field error includes the field name and line.
-  - [ ] Duplicate table error includes both files.
-  - [ ] Directory merge preserves column order.
+- [x] Add `crates/midas/src/schema/parse.rs`.
+  - [x] `parse_file(path) -> Result<ast::File>`.
+  - [x] `parse_dir(path) -> Result<ast::File>` merging `*.toml` in filename order.
+  - [x] Reject duplicate object names and duplicate top-level keys.
+  - [x] Report semantic errors with file path and TOML span.
+- [x] Add parser tests:
+  - [x] Full `docs/dsl.md` example parses.
+  - [x] Unknown field error includes the field name and line.
+  - [x] Duplicate table error includes both files.
+  - [x] Directory merge preserves column order.
 
 ### 3.2 IR and type parser
 
-- [ ] Add `crates/midas/src/schema/ir.rs`.
-  - [ ] Define resolved types: `Schema`, `Table`, `Column`, `Constraint`, `Index`,
+- [x] Add `crates/midas/src/schema/ir.rs`.
+  - [x] Define resolved types: `Schema`, `Table`, `Column`, `Constraint`, `Index`,
         `Enum`, `Domain`, `Composite`, `Range`, `Sequence`, `View`, `Function`,
         `Trigger`, `Policy`, `Role`, `Grant`, `Raw`.
-  - [ ] Use `IndexMap` for ordered collections.
-  - [ ] Define `QualifiedName { schema: Option<String>, name: String }`.
-- [ ] Add `crates/midas/src/schema/types.rs`.
-  - [ ] Parse the type grammar from `docs/dsl.md`.
-  - [ ] Normalize aliases (`int` -> `integer`, `bool` -> `boolean`,
+  - [x] Use `IndexMap` for ordered collections.
+  - [x] Define `QualifiedName { schema: Option<String>, name: String }`.
+- [x] Add `crates/midas/src/schema/types.rs`.
+  - [x] Parse the type grammar from `docs/dsl.md`.
+  - [x] Normalize aliases (`int` -> `integer`, `bool` -> `boolean`,
         `timestamptz` -> `timestamp with time zone`).
-  - [ ] Preserve precision and scale.
-  - [ ] Support arrays and schema-qualified custom types.
-  - [ ] Add table-driven tests for every built-in type and common aliases.
-- [ ] Add `crates/midas/src/schema/expr.rs`.
-  - [ ] Wrap SQL expressions in `SqlExpr(String)`.
-  - [ ] Reject semicolons except when `allow_statement = true`.
-  - [ ] Add tests for rejecting `drop table x;` in `default`.
-- [ ] Add `crates/midas/src/schema/validate.rs`.
-  - [ ] Check duplicate names, FK targets, PK/unique existence, type references,
+  - [x] Preserve precision and scale.
+  - [x] Support arrays and schema-qualified custom types.
+  - [x] Add table-driven tests for every built-in type and common aliases.
+- [x] Add `crates/midas/src/schema/expr.rs`.
+  - [x] Wrap SQL expressions in `SqlExpr(String)`.
+  - [x] Reject semicolons except when `allow_statement = true`.
+  - [x] Add tests for rejecting `drop table x;` in `default`.
+- [x] Add `crates/midas/src/schema/validate.rs`.
+  - [x] Check duplicate names, FK targets, PK/unique existence, type references,
         index columns, enum values, partition bounds, identifier length.
-  - [ ] Add tests for each validation rule.
-- [ ] Add `crates/midas/src/schema/naming.rs`.
-  - [ ] Implement deterministic names for PK, unique, FK, check, index, sequence.
-  - [ ] Implement 63-byte truncation with an 8-character hash suffix.
-  - [ ] Add snapshot tests for long names and collisions.
+  - [x] Add tests for each validation rule.
+- [x] Add `crates/midas/src/schema/naming.rs`.
+  - [x] Implement deterministic names for PK, unique, FK, check, index, sequence.
+  - [x] Implement 63-byte truncation with an 8-character hash suffix.
+  - [x] Add snapshot tests for long names and collisions.
 
 ### 3.3 Postgres emitter
 
-- [ ] Add `crates/midas/src/schema/emit/mod.rs` and `emit/postgres.rs`.
-  - [ ] Emit `create schema`, `create extension`, `create type ... as enum`,
+- [x] Add `crates/midas/src/schema/emit/mod.rs` and `emit/postgres.rs`.
+  - [x] Emit `create schema`, `create extension`, `create type ... as enum`,
         domains, composites, ranges, collations.
-  - [ ] Emit `create table` with columns, nullability, defaults, identity,
+  - [x] Emit `create table` with columns, nullability, defaults, identity,
         generated columns, collation, storage, compression.
-  - [ ] Emit PK, unique, check, FK, exclusion constraints.
-  - [ ] Emit indexes with method, expressions, opclass, order, nulls, include,
+  - [x] Emit PK, unique, check, FK, exclusion constraints.
+  - [x] Emit indexes with method, expressions, opclass, order, nulls, include,
         where, with, tablespace, concurrent.
-  - [ ] Emit comments.
-  - [ ] Emit `[[raw]]` blocks in `order` order.
-- [ ] Add snapshot tests:
-  - [ ] Table with identity, default, check, unique, FK.
-  - [ ] Partial expression GIN index.
-  - [ ] Enum + composite type + domain.
-  - [ ] Partitioned table with range/list/hash partitions.
-- [ ] Add a test that emitting the same IR twice produces identical bytes.
+  - [x] Emit comments.
+  - [x] Emit `[[raw]]` blocks in `order` order.
+- [x] Add snapshot tests:
+  - [x] Table with identity, default, check, unique, FK.
+  - [x] Partial expression GIN index.
+  - [x] Enum + composite type + domain.
+  - [x] Partitioned table with range/list/hash partitions.
+- [x] Add a test that emitting the same IR twice produces identical bytes.
 
 ### 3.4 CLI commands
 
-- [ ] Add `crates/midas-cli/src/commands/schema.rs`.
-  - [ ] `schema validate <path>` with `--json`.
-  - [ ] `schema sql <path>` with `--output <file>` and `--dialect postgres`.
-  - [ ] `schema format <path>` writes canonical TOML to stdout or `--check` mode.
-- [ ] Add CLI tests:
-  - [ ] `schema validate` succeeds on the full example.
-  - [ ] `schema validate --json` emits a stable diagnostic shape.
-  - [ ] `schema sql` output matches the snapshot.
-  - [ ] `schema format --check` fails on non-canonical input.
+- [x] Add `crates/midas-cli/src/commands/schema.rs`.
+  - [x] `schema validate <path>` with `--json`.
+  - [x] `schema sql <path>` with `--output <file>` and `--dialect postgres`.
+  - [x] `schema format <path>` writes canonical TOML to stdout or `--check` mode.
+- [x] Add CLI tests:
+  - [x] `schema validate` succeeds on the full example.
+  - [x] `schema validate --json` emits a stable diagnostic shape.
+  - [x] `schema sql` output matches the snapshot.
+  - [x] `schema format --check` fails on non-canonical input.
 
 ### 3.5 JSON Schema and versioning
 
-- [ ] Add `schemars` to generate `schema.schema.json` from the AST.
-  - [ ] Add `schema json-schema` command.
-  - [ ] Add a test that validates the full example and all fixtures against it.
-- [ ] Enforce `version = 1`:
-  - [ ] Reject missing `version`.
-  - [ ] Reject unsupported versions with `Error::Unsupported`.
-  - [ ] Add tests for both.
+- [x] Add `schemars` to generate `schema.schema.json` from the AST.
+  - [x] Add `schema json-schema` command.
+  - [x] Add a test that validates the full example and all fixtures against it.
+- [x] Enforce `version = 1`:
+  - [x] Reject missing `version`.
+  - [x] Reject unsupported versions with `Error::Unsupported`.
+  - [x] Add tests for both.
 
 ### 3.6 Canonical formatter
 
-- [ ] Implement a canonical AST writer:
-  - [ ] Stable key order per object kind.
-  - [ ] Stable array order.
-  - [ ] Two-space indentation.
-  - [ ] Trailing newline.
-- [ ] Add idempotence tests:
-  - [ ] `format(format(x)) == format(x)`.
-  - [ ] Parsing formatted output yields the same IR.
+- [x] Implement a canonical AST writer:
+  - [x] Stable key order per object kind.
+  - [x] Stable array order.
+  - [x] Two-space indentation.
+  - [x] Trailing newline.
+- [x] Add idempotence tests:
+  - [x] `format(format(x)) == format(x)`.
+  - [x] Parsing formatted output yields the same IR.
 
 ## Acceptance criteria
 
@@ -893,87 +893,87 @@ Roadmap reference: WS3, M4; audit section 9.6.
 
 ### 4.1 Change model and plan
 
-- [ ] Add `crates/midas/src/schema/diff.rs`.
-  - [ ] Define `pub enum Change` with create/drop/alter variants for every IR object.
-  - [ ] Add `phase: Phase`, `destructive: bool`, `irreversible: bool`,
+- [x] Add `crates/midas/src/schema/diff.rs`.
+  - [x] Define `pub enum Change` with create/drop/alter variants for every IR object.
+  - [x] Add `phase: Phase`, `destructive: bool`, `irreversible: bool`,
         `lossy_down: bool`.
-  - [ ] Define `pub struct Plan { changes: Vec<Change> }`.
-- [ ] Add `crates/midas/src/schema/plan.rs`.
-  - [ ] Stable sort by phase and then by qualified name.
-  - [ ] Topologically order FK creation after tables and FK drops before tables.
-  - [ ] Add tests for ordering with cyclic FKs.
-- [ ] Add `Plan::summary() -> PlanSummary` for JSON output.
-- [ ] Add a test that `diff(schema, schema)` returns an empty plan.
+  - [x] Define `pub struct Plan { changes: Vec<Change> }`.
+- [x] Add `crates/midas/src/schema/plan.rs`.
+  - [x] Stable sort by phase and then by qualified name.
+  - [x] Topologically order FK creation after tables and FK drops before tables.
+  - [x] Add tests for ordering with cyclic FKs.
+- [x] Add `Plan::summary() -> PlanSummary` for JSON output.
+- [x] Add a test that `diff(schema, schema)` returns an empty plan.
 
 ### 4.2 Object diffing
 
-- [ ] Implement diffs for:
-  - [ ] Schemas, extensions, enums, domains, composites, ranges, collations.
-  - [ ] Sequences, tables, columns, PKs, unique/check/FK/exclusion constraints.
-  - [ ] Indexes, views, materialized views, functions, procedures, triggers,
+- [x] Implement diffs for:
+  - [x] Schemas, extensions, enums, domains, composites, ranges, collations.
+  - [x] Sequences, tables, columns, PKs, unique/check/FK/exclusion constraints.
+  - [x] Indexes, views, materialized views, functions, procedures, triggers,
         policies, roles, grants, default privileges, publications, statistics.
-  - [ ] Raw blocks (append/remove by name).
-- [ ] Implement rename detection:
-  - [ ] Table/column `was` fields.
-  - [ ] Refuse renames that conflict with an existing object.
-- [ ] Implement type-change diffs:
-  - [ ] `alter column ... type ... using ...` when `using` is provided.
-  - [ ] Refuse narrowing changes without `using`.
-- [ ] Implement enum changes:
-  - [ ] Add values with `alter type ... add value`.
-  - [ ] Mark removal as irreversible.
-- [ ] Add unit tests for each change kind and rename case.
+  - [x] Raw blocks (append/remove by name).
+- [x] Implement rename detection:
+  - [x] Table/column `was` fields.
+  - [x] Refuse renames that conflict with an existing object.
+- [x] Implement type-change diffs:
+  - [x] `alter column ... type ... using ...` when `using` is provided.
+  - [x] Refuse narrowing changes without `using`.
+- [x] Implement enum changes:
+  - [x] Add values with `alter type ... add value`.
+  - [x] Mark removal as irreversible.
+- [x] Add unit tests for each change kind and rename case.
 
 ### 4.3 SQL emission
 
-- [ ] Add `crates/midas/src/schema/emit/alter.rs`.
-  - [ ] Emit UP and DOWN for every change kind.
-  - [ ] Group `ALTER TABLE` statements per table.
-  - [ ] Use `if not exists` / `if exists` where Postgres supports it.
-  - [ ] Emit `NOT VALID` and separate `VALIDATE CONSTRAINT` when requested.
-  - [ ] Emit `CREATE INDEX CONCURRENTLY` and mark the migration
+- [x] Add `crates/midas/src/schema/emit/alter.rs`.
+  - [x] Emit UP and DOWN for every change kind.
+  - [x] Group `ALTER TABLE` statements per table.
+  - [x] Use `if not exists` / `if exists` where Postgres supports it.
+  - [x] Emit `NOT VALID` and separate `VALIDATE CONSTRAINT` when requested.
+  - [x] Emit `CREATE INDEX CONCURRENTLY` and mark the migration
         `-- no-transaction`.
-- [ ] Add snapshot tests:
-  - [ ] Add/drop column.
-  - [ ] Add/drop table.
-  - [ ] Add/drop index.
-  - [ ] Add/drop FK, unique, check.
-  - [ ] Type change with `using`.
-  - [ ] Rename table and column.
-  - [ ] Enum add value and removal refusal.
-- [ ] Add an apply test on SQLite/Postgres:
-  - [ ] Apply UP then DOWN returns to the original schema.
+- [x] Add snapshot tests:
+  - [x] Add/drop column.
+  - [x] Add/drop table.
+  - [x] Add/drop index.
+  - [x] Add/drop FK, unique, check.
+  - [x] Type change with `using`.
+  - [x] Rename table and column.
+  - [x] Enum add value and removal refusal.
+- [x] Add an apply test on SQLite/Postgres:
+  - [x] Apply UP then DOWN returns to the original schema.
 
 ### 4.4 State snapshots
 
-- [ ] Add `crates/midas/src/schema/state.rs`.
-  - [ ] Serialize/deserialize the IR to `.midas/state.json`.
-  - [ ] Include a `schema_hash` field.
-  - [ ] Refuse to diff if the snapshot is corrupt.
-- [ ] Add tests:
-  - [ ] Round-trip IR through JSON yields an empty diff.
-  - [ ] Corrupt state returns `Error::Schema`.
+- [x] Add `crates/midas/src/schema/state.rs`.
+  - [x] Serialize/deserialize the IR to `.midas/state.json`.
+  - [x] Include a `schema_hash` field.
+  - [x] Refuse to diff if the snapshot is corrupt.
+- [x] Add tests:
+  - [x] Round-trip IR through JSON yields an empty diff.
+  - [x] Corrupt state returns `Error::Schema`.
 
 ### 4.5 CLI commands
 
-- [ ] Add `crates/midas-cli/src/commands/migrate_dev.rs`.
-  - [ ] `migrate dev --name <name> --create-only`.
-  - [ ] `migrate diff --from <toml|state.json> --to <toml|state.json> --script`.
-  - [ ] `--accept-data-loss`, `--dry-run`, `--json`.
-- [ ] Implement `migrate dev`:
-  - [ ] Load `.midas/state.json` (empty schema if absent).
-  - [ ] Load and validate `schema.toml`.
-  - [ ] Diff.
-  - [ ] Refuse destructive changes without `--accept-data-loss`.
-  - [ ] Write a timestamped migration with `-- !UP` / `-- !DOWN`.
-  - [ ] Update `.midas/state.json`.
-  - [ ] Apply the migration unless `--create-only`.
-- [ ] Add CLI tests:
-  - [ ] First `migrate dev` creates a create-from-empty migration.
-  - [ ] Second `migrate dev` with no changes writes no file.
-  - [ ] Destructive change without the flag exits non-zero.
-  - [ ] `migrate diff --script` prints UP/DOWN to stdout.
-  - [ ] `--dry-run` writes no files and executes no SQL.
+- [x] Add `crates/midas-cli/src/commands/migrate_dev.rs`.
+  - [x] `migrate dev --name <name> --create-only`.
+  - [x] `migrate diff --from <toml|state.json> --to <toml|state.json> --script`.
+  - [x] `--accept-data-loss`, `--dry-run`, `--json`.
+- [x] Implement `migrate dev`:
+  - [x] Load `.midas/state.json` (empty schema if absent).
+  - [x] Load and validate `schema.toml`.
+  - [x] Diff.
+  - [x] Refuse destructive changes without `--accept-data-loss`.
+  - [x] Write a timestamped migration with `-- !UP` / `-- !DOWN`.
+  - [x] Update `.midas/state.json`.
+  - [x] Apply the migration unless `--create-only`.
+- [x] Add CLI tests:
+  - [x] First `migrate dev` creates a create-from-empty migration.
+  - [x] Second `migrate dev` with no changes writes no file.
+  - [x] Destructive change without the flag exits non-zero.
+  - [x] `migrate diff --script` prints UP/DOWN to stdout.
+  - [x] `--dry-run` writes no files and executes no SQL.
 
 ## Acceptance criteria
 

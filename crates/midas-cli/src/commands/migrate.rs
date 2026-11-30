@@ -166,6 +166,8 @@ fn migration_commands() -> Vec<Command> {
           .help("Required confirmation for reverting everything")
           .action(clap::ArgAction::SetTrue),
       ),
+    crate::commands::migrate_dev::dev_command(),
+    crate::commands::migrate_dev::diff_command(),
     export_command(),
     import_command(),
     Command::new("adopt")
@@ -297,6 +299,7 @@ pub fn dispatch(name: &str, matches: &ArgMatches, context: &Context) -> Result<(
       migrator.down(matches.get_flag("force"))
     })
     .map(drop),
+    "dev" | "diff" => crate::commands::migrate_dev::dispatch(name, matches, context),
     "export" => export(matches, context),
     "import" => import(matches, context),
     "adopt" => adopt(matches, context),
@@ -539,7 +542,7 @@ fn output(matches: &ArgMatches, info: &MigrationInfo) -> Result<()> {
   Ok(())
 }
 
-fn with_migrator<F, T>(context: &Context, quiet: bool, action: F) -> Result<T>
+pub(crate) fn with_migrator<F, T>(context: &Context, quiet: bool, action: F) -> Result<T>
 where
   F: FnOnce(&mut Migrator) -> midas::Result<T>,
 {

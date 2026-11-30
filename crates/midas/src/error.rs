@@ -116,6 +116,12 @@ impl From<toml::de::Error> for Error {
   }
 }
 
+impl From<toml::ser::Error> for Error {
+  fn from(error: toml::ser::Error) -> Self {
+    Self::Config(Box::new(error))
+  }
+}
+
 #[cfg(feature = "postgres")]
 impl From<postgres::Error> for Error {
   fn from(error: postgres::Error) -> Self {

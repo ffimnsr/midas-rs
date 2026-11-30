@@ -27,6 +27,7 @@ openssl-vendored = ["tls-native-tls", "native-tls/vendored"]
 [dependencies]
 console.workspace = true
 crc.workspace = true
+indexmap.workspace = true
 indicatif.workspace = true
 indoc.workspace = true
 midas-macros = { workspace = true, optional = true }
@@ -36,7 +37,9 @@ postgres = { workspace = true, optional = true }
 postgres-native-tls = { workspace = true, optional = true }
 postgres-rustls = { workspace = true, optional = true }
 rusqlite = { workspace = true, optional = true }
+schemars.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
 toml.workspace = true
@@ -44,6 +47,8 @@ tracing.workspace = true
 url.workspace = true
 
 [dev-dependencies]
+jsonschema.workspace = true
+snapbox.workspace = true
 tempfile.workspace = true
 testcontainers.workspace = true
 testcontainers-modules.workspace = true

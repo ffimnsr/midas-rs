@@ -1,0 +1,87 @@
+//! Schema DSL: parse, resolve, validate, format, and emit Postgres DDL.
+
+pub mod ast;
+pub mod diff;
+pub mod emit;
+pub mod expr;
+pub mod format;
+pub mod ir;
+pub mod naming;
+pub mod parse;
+pub mod plan;
+pub mod resolve;
+pub mod state;
+pub mod types;
+pub mod validate;
+
+use std::path::Path;
+
+use crate::{
+  Error,
+  Result,
+};
+
+/// A loaded and validated schema.
+#[derive(Debug, Clone)]
+pub struct LoadedSchema {
+  /// Parsed TOML AST.
+  pub ast: ast::File,
+  /// Resolved IR.
+  pub ir: ir::Schema,
+  /// Validation diagnostics.
+  pub diagnostics: validate::Diagnostics,
+}
+
+/// Load a schema file or directory and validate it.
+pub fn load(path: &Path) -> Result<LoadedSchema> {
+  let ast = parse_path(path)?;
+  let ir = resolve::resolve(ast.clone())?;
+  let diagnostics = validate::validate(&ir)?;
+  Ok(LoadedSchema { ast, ir, diagnostics })
+}
+
+/// Load only the resolved IR.
+pub fn load_ir(path: &Path) -> Result<ir::Schema> {
+  Ok(load(path)?.ir)
+}
+
+/// Parse a file or directory.
+pub fn parse_path(path: &Path) -> Result<ast::File> {
+  if path.is_dir() {
+    parse::parse_dir(path)
+  } else if path.is_file() {
+    parse::parse_file(path)
+  } else {
+    Err(Error::Schema(format!(
+      "schema path `{}` does not exist",
+      path.to_string_lossy()
+    )))
+  }
+}
+
+/// Emit create-from-empty SQL.
+pub fn create_sql(schema: &ir::Schema) -> Result<String> {
+  emit::create_sql(schema)
+}
+
+/// Compute changes between two schemas.
+pub fn diff(current: &ir::Schema, desired: &ir::Schema) -> Vec<diff::Change> {
+  diff::diff(current, desired)
+}
+
+/// Compute an ordered plan between two schemas.
+pub fn plan(current: &ir::Schema, desired: &ir::Schema) -> plan::Plan {
+  plan::Plan::between(current, desired)
+}
+
+/// Emit UP and DOWN SQL for a plan.
+pub fn migration_sql(plan: &plan::Plan) -> String {
+  emit::alter::migration(plan)
+}
+
+/// Return the JSON Schema for the TOML DSL.
+pub fn json_schema() -> Result<serde_json::Value> {
+  let schema = schemars::schema_for!(ast::File);
+  serde_json::to_value(schema)
+    .map_err(|error| Error::Schema(format!("failed to serialize JSON schema: {error}")))
+}

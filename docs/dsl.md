@@ -545,6 +545,7 @@ expr = "char_length(public_id) >= 3"
 | `check` | string / array / table | none | shorthand check |
 | `identity` | bool / table | `false` | `{ always, start, increment, min, max, cache, cycle }` |
 | `generated` | table | none | `{ expr, stored = true }` |
+| `using` | string | none | explicit SQL expression for a type change |
 | `collation` | string | none | qualified collation name |
 | `compression` | string | none | `pglz` / `lz4` |
 | `storage` | string | none | `plain` / `external` / `extended` / `main` |

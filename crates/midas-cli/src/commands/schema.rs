@@ -1,10 +1,18 @@
-//! Schema DSL commands (implemented in the schema DSL phase).
+//! Schema DSL commands.
 
-use anyhow::Result;
+use std::fs;
+use std::path::Path;
+
+use anyhow::{
+  Context as _,
+  Result,
+};
 use clap::{
+  Arg,
   ArgMatches,
   Command,
 };
+use midas::schema;
 
 use crate::commands::Context;
 
@@ -12,12 +20,74 @@ use crate::commands::Context;
 pub fn register(app: Command) -> Command {
   app.subcommand(
     Command::new("schema")
-      .about("Validate, format, and generate the schema DSL (not implemented yet)")
+      .about("Validate, format, and emit the schema DSL")
       .arg_required_else_help(true)
-      .subcommand(Command::new("validate").about("Validate the schema DSL"))
-      .subcommand(Command::new("fmt").about("Format the schema DSL"))
-      .subcommand(Command::new("generate").about("Generate schema artifacts")),
+      .subcommand(
+        Command::new("validate")
+          .about("Parse and validate the schema DSL")
+          .arg(path_arg())
+          .arg(
+            Arg::new("json")
+              .long("json")
+              .help("Emit machine-readable diagnostics")
+              .action(clap::ArgAction::SetTrue),
+          ),
+      )
+      .subcommand(
+        Command::new("sql")
+          .about("Emit create-from-empty Postgres SQL")
+          .arg(path_arg())
+          .arg(
+            Arg::new("output")
+              .long("output")
+              .short('o')
+              .value_name("file")
+              .help("Write SQL to a file instead of stdout")
+              .num_args(1),
+          )
+          .arg(
+            Arg::new("dialect")
+              .long("dialect")
+              .value_name("dialect")
+              .help("Target SQL dialect")
+              .value_parser(["postgres"])
+              .default_value("postgres")
+              .num_args(1),
+          ),
+      )
+      .subcommand(
+        Command::new("format")
+          .visible_alias("fmt")
+          .about("Write canonical TOML")
+          .arg(path_arg())
+          .arg(
+            Arg::new("check")
+              .long("check")
+              .help("Fail when the file is not already canonical")
+              .action(clap::ArgAction::SetTrue),
+          ),
+      )
+      .subcommand(
+        Command::new("json-schema")
+          .about("Print the JSON Schema for the TOML DSL")
+          .arg(
+            Arg::new("output")
+              .long("output")
+              .short('o')
+              .value_name("file")
+              .help("Write the schema to a file instead of stdout")
+              .num_args(1),
+          ),
+      ),
   )
+}
+
+fn path_arg() -> Arg {
+  Arg::new("path")
+    .value_name("path")
+    .help("Schema file or directory")
+    .default_value("schema.toml")
+    .num_args(1)
 }
 
 /// Whether this module owns the given subcommand name.
@@ -26,8 +96,128 @@ pub fn owns(name: &str) -> bool {
 }
 
 /// Dispatch the command.
-pub fn dispatch(name: &str, _: &ArgMatches, _: &Context) -> Result<()> {
-  anyhow::bail!("`{name}` is not implemented yet")
+pub fn dispatch(name: &str, matches: &ArgMatches, _: &Context) -> Result<()> {
+  let Some((subcommand, sub)) = matches.subcommand() else {
+    anyhow::bail!("`{name}` requires a subcommand");
+  };
+  match subcommand {
+    "validate" => validate(sub),
+    "sql" => sql(sub),
+    "format" | "fmt" => format(sub),
+    "json-schema" => json_schema(sub),
+    other => anyhow::bail!("unknown schema subcommand `{other}`"),
+  }
+}
+
+fn validate(matches: &ArgMatches) -> Result<()> {
+  let path = Path::new(matches.get_one::<String>("path").expect("path"));
+  let json = matches.get_flag("json");
+  match schema::load(path) {
+    Ok(loaded) => {
+      if json {
+        let output = serde_json::json!({
+          "valid": true,
+          "warnings": loaded.diagnostics.warnings,
+          "objects": object_counts(&loaded.ir),
+        });
+        println!("{}", serde_json::to_string(&output)?);
+      } else {
+        for warning in &loaded.diagnostics.warnings {
+          eprintln!("warning: {warning}");
+        }
+        println!(
+          "schema valid: {} table(s), {} type(s), {} function(s)",
+          loaded.ir.tables.len(),
+          loaded.ir.enums.len()
+            + loaded.ir.domains.len()
+            + loaded.ir.composites.len()
+            + loaded.ir.ranges.len(),
+          loaded.ir.functions.len() + loaded.ir.procedures.len()
+        );
+      }
+      Ok(())
+    },
+    Err(error) => {
+      if json {
+        let output = serde_json::json!({
+          "valid": false,
+          "error": error.to_string(),
+        });
+        println!("{}", serde_json::to_string(&output)?);
+      }
+      Err(error.into())
+    },
+  }
+}
+
+fn sql(matches: &ArgMatches) -> Result<()> {
+  let path = Path::new(matches.get_one::<String>("path").expect("path"));
+  let dialect = matches.get_one::<String>("dialect").expect("dialect");
+  anyhow::ensure!(dialect == "postgres", "unsupported dialect `{dialect}`");
+  let loaded = schema::load(path)?;
+  for warning in &loaded.diagnostics.warnings {
+    eprintln!("warning: {warning}");
+  }
+  let sql = schema::create_sql(&loaded.ir)?;
+  write_or_print(matches.get_one::<String>("output"), &sql)
+}
+
+fn format(matches: &ArgMatches) -> Result<()> {
+  let path = Path::new(matches.get_one::<String>("path").expect("path"));
+  anyhow::ensure!(path.is_file(), "`schema format` expects a file");
+  let raw =
+    fs::read_to_string(path).with_context(|| format!("failed to read `{}`", path.to_string_lossy()))?;
+  let formatted = schema::format::format_str(&raw)?;
+  if matches.get_flag("check") {
+    anyhow::ensure!(
+      raw == formatted,
+      "`{}` is not canonically formatted",
+      path.to_string_lossy()
+    );
+    return Ok(());
+  }
+  print!("{formatted}");
+  Ok(())
+}
+
+fn json_schema(matches: &ArgMatches) -> Result<()> {
+  let schema = schema::json_schema()?;
+  let mut text = serde_json::to_string_pretty(&schema)?;
+  text.push('\n');
+  write_or_print(matches.get_one::<String>("output"), &text)
+}
+
+fn write_or_print(output: Option<&String>, text: &str) -> Result<()> {
+  match output {
+    Some(path) => fs::write(path, text).with_context(|| format!("failed to write `{path}`"))?,
+    None => print!("{text}"),
+  }
+  Ok(())
+}
+
+fn object_counts(schema: &schema::ir::Schema) -> serde_json::Value {
+  serde_json::json!({
+    "schemas": schema.schemas.len(),
+    "extensions": schema.extensions.len(),
+    "enums": schema.enums.len(),
+    "domains": schema.domains.len(),
+    "composites": schema.composites.len(),
+    "ranges": schema.ranges.len(),
+    "collations": schema.collations.len(),
+    "sequences": schema.sequences.len(),
+    "tables": schema.tables.len(),
+    "views": schema.views.len(),
+    "functions": schema.functions.len(),
+    "procedures": schema.procedures.len(),
+    "triggers": schema.triggers.len(),
+    "policies": schema.policies.len(),
+    "roles": schema.roles.len(),
+    "grants": schema.grants.len(),
+    "default_privileges": schema.default_privileges.len(),
+    "publications": schema.publications.len(),
+    "statistics": schema.statistics.len(),
+    "raw": schema.raw.len(),
+  })
 }
 
 #[cfg(test)]
@@ -38,5 +228,21 @@ mod tests {
   fn owns_only_schema() {
     assert!(owns("schema"));
     assert!(!owns("generate"));
+  }
+
+  #[test]
+  fn command_group_has_expected_subcommands() {
+    let app = register(Command::new("midas"));
+    let schema = app
+      .get_subcommands()
+      .find(|command| command.get_name() == "schema")
+      .expect("schema command");
+    let names = schema
+      .get_subcommands()
+      .map(|command| command.get_name())
+      .collect::<Vec<_>>();
+    for expected in ["validate", "sql", "format", "json-schema"] {
+      assert!(names.contains(&expected), "missing `{expected}`");
+    }
   }
 }

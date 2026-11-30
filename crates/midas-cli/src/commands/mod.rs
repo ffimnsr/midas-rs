@@ -55,7 +55,6 @@ impl Context {
 /// Register every command group on the root command.
 pub fn register(app: Command) -> Command {
   let app = migrate::register(app);
-  let app = migrate_dev::register(app);
   let app = schema::register(app);
   let app = app.subcommand(db_command());
   let app = generate::register(app);
@@ -71,9 +70,6 @@ pub fn dispatch(matches: &ArgMatches, context: &Context) -> Result<()> {
 
   if migrate::owns(name) {
     return migrate::dispatch(name, sub, context);
-  }
-  if migrate_dev::owns(name) {
-    return migrate_dev::dispatch(name, sub, context);
   }
   if schema::owns(name) {
     return schema::dispatch(name, sub, context);
