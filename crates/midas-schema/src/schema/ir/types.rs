@@ -15,6 +15,8 @@ use crate::schema::types::PgType;
 
 /// An extension.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Extension {
   /// Extension name.
   pub name: String,
@@ -28,6 +30,8 @@ pub struct Extension {
 
 /// An enum type.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct EnumType {
   /// Qualified name.
   pub name: QualifiedName,
@@ -41,6 +45,8 @@ pub struct EnumType {
 
 /// A domain type.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct DomainType {
   /// Qualified name.
   pub name: QualifiedName,
@@ -60,6 +66,8 @@ pub struct DomainType {
 
 /// A domain constraint.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct DomainConstraint {
   /// Constraint name.
   pub name: Option<String>,
@@ -69,6 +77,8 @@ pub struct DomainConstraint {
 
 /// A composite type.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct CompositeType {
   /// Qualified name.
   pub name: QualifiedName,
@@ -80,6 +90,8 @@ pub struct CompositeType {
 
 /// A composite field.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct CompositeField {
   /// Field name.
   pub name: String,
@@ -93,6 +105,8 @@ pub struct CompositeField {
 
 /// A range type.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct RangeType {
   /// Qualified name.
   pub name: QualifiedName,
@@ -114,6 +128,8 @@ pub struct RangeType {
 
 /// A collation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Collation {
   /// Qualified name.
   pub name: QualifiedName,
@@ -129,6 +145,8 @@ pub struct Collation {
 
 /// A sequence.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Sequence {
   /// Qualified name.
   pub name: QualifiedName,

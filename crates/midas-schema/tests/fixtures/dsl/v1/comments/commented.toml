@@ -1,0 +1,6 @@
+version = 1
+
+# Comments are ignored by the parser but the canonical formatter refuses to
+# silently drop them.
+[[table]]
+name = "users"

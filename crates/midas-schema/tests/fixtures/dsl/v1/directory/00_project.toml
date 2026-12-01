@@ -1,0 +1,8 @@
+version = 1
+
+[project]
+dialect = "postgres"
+default_schema = "app"
+
+[[schema]]
+name = "app"

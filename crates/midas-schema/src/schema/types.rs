@@ -16,6 +16,8 @@ use crate::{
 
 /// A parsed Postgres type, optionally an array.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct PgType {
   /// Base type.
   pub base: TypeBase,
@@ -25,6 +27,7 @@ pub struct PgType {
 
 /// Base type before array decoration.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[non_exhaustive]
 pub enum TypeBase {
   /// Built-in type.
   Builtin(BuiltinType),
@@ -34,6 +37,7 @@ pub enum TypeBase {
 
 /// Canonical built-in type.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[non_exhaustive]
 pub enum BuiltinType {
   /// `smallint`.
   SmallInt,

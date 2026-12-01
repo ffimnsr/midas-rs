@@ -1,5 +1,10 @@
 //! Dialect-neutral, fully resolved schema IR.
 //!
+//! The Rust types in this module are internal. They are public so the workspace
+//! crates and tests can share them, but they are not a semver-stable API. The
+//! stable contract is the versioned serialized shape in `.midas/state.json`; see
+//! `docs/stability.md`.
+//!
 //! Types are split across submodules and re-exported from here.
 
 pub mod names;
@@ -22,6 +27,8 @@ use serde::{
 
 /// Project settings in resolved form.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Project {
   /// Target dialect.
   pub dialect: String,
@@ -33,6 +40,8 @@ pub struct Project {
 
 /// A schema.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct SchemaDef {
   /// Schema name.
   pub name: String,
@@ -44,6 +53,8 @@ pub struct SchemaDef {
 
 /// The complete resolved schema.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Schema {
   /// DSL version.
   pub version: u32,

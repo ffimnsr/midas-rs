@@ -105,6 +105,19 @@ pub fn migration_sql(plan: &plan::Plan) -> String {
 /// Return the JSON Schema for the TOML DSL.
 pub fn json_schema() -> Result<serde_json::Value> {
   let schema = schemars::schema_for!(ast::File);
-  serde_json::to_value(schema)
-    .map_err(|error| Error::Schema(format!("failed to serialize JSON schema: {error}")))
+  let mut value = serde_json::to_value(schema)
+    .map_err(|error| Error::Schema(format!("failed to serialize JSON schema: {error}")))?;
+  let object = value
+    .as_object_mut()
+    .ok_or_else(|| Error::Schema("JSON schema root must be an object".to_string()))?;
+  object.insert(
+    "$id".to_string(),
+    serde_json::Value::String("https://github.com/ffimnsr/midas-rs/schemas/schema.schema.json".to_string()),
+  );
+  object.insert(
+    "title".to_string(),
+    serde_json::Value::String("Midas schema file".to_string()),
+  );
+  object.insert("x-midas-dsl-version".to_string(), serde_json::Value::from(1));
+  Ok(value)
 }

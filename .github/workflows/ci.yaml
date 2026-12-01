@@ -43,6 +43,37 @@ jobs:
             echo "library crates must not expose anyhow::Result" >&2
             exit 1
           fi
+  schema-compat:
+    runs-on: ubuntu-latest
+    needs:
+      - check-pass
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: ci/ubuntu-install-packages
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+      - name: Build midas
+        run: cargo build -p midas-cli --locked --quiet
+      - name: Run DSL v1 stability tests
+        run: cargo test -p midas-schema --test phase8_stability --locked --quiet
+      - name: Run schema compatibility CLI tests
+        run: cargo test -p midas-cli --test phase8 --locked --quiet
+      - name: Check generated JSON Schema is current
+        run: |
+          target/debug/midas schema json-schema --output "$RUNNER_TEMP/schema.schema.json"
+          cmp schemas/schema.schema.json "$RUNNER_TEMP/schema.schema.json"
+      - name: Validate and format-check fixtures
+        run: |
+          set -eu
+          for file in crates/midas-schema/tests/fixtures/dsl/v1/*.toml schemas/todo-app.toml contrib/todo-app/schema.toml; do
+            target/debug/midas schema validate "$file"
+            target/debug/midas schema validate --json "$file" >/dev/null
+            target/debug/midas schema format --check "$file"
+          done
+          target/debug/midas schema validate crates/midas-schema/tests/fixtures/dsl/v1/directory
   feature-matrix:
     runs-on: ubuntu-latest
     needs:

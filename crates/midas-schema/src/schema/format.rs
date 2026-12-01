@@ -1,6 +1,9 @@
 //! Canonical TOML formatting for schema files.
 
-use crate::Result;
+use crate::{
+  Error,
+  Result,
+};
 
 const TOP_ORDER: &[&str] = &[
   "version",
@@ -172,7 +175,16 @@ const FIELD_ORDER: &[&str] = &[
 ];
 
 /// Format a TOML schema string deterministically.
+///
+/// The canonical writer cannot preserve comments. Rejecting them is safer than
+/// silently dropping review context from a schema file.
 pub fn format_str(raw: &str) -> Result<String> {
+  if contains_comment(raw) {
+    return Err(Error::Schema(
+      "canonical schema formatting cannot preserve comments; remove comment lines before formatting"
+        .to_string(),
+    ));
+  }
   let value: toml::Value = toml::from_str(raw)?;
   let value = canonicalize(value, true);
   let text = toml::to_string_pretty(&value)?;
@@ -236,6 +248,82 @@ fn rank_of(key: &str, order: &[&str]) -> usize {
     .unwrap_or(order.len())
 }
 
+/// Detect a TOML comment outside strings.
+fn contains_comment(raw: &str) -> bool {
+  let bytes = raw.as_bytes();
+  let mut index = 0;
+  let mut state = ScanState::Normal;
+
+  while index < bytes.len() {
+    match state {
+      ScanState::Normal => {
+        if bytes[index] == b'#' {
+          return true;
+        }
+        if bytes[index..].starts_with(b"\"\"\"") {
+          state = ScanState::MultilineBasic;
+          index += 3;
+          continue;
+        }
+        if bytes[index..].starts_with(b"'''") {
+          state = ScanState::MultilineLiteral;
+          index += 3;
+          continue;
+        }
+        match bytes[index] {
+          b'"' => state = ScanState::Basic,
+          b'\'' => state = ScanState::Literal,
+          _ => {},
+        }
+      },
+      ScanState::Basic => {
+        if bytes[index] == b'\\' {
+          index += 2;
+          continue;
+        }
+        if bytes[index] == b'"' {
+          state = ScanState::Normal;
+        }
+      },
+      ScanState::Literal => {
+        if bytes[index] == b'\'' {
+          state = ScanState::Normal;
+        }
+      },
+      ScanState::MultilineBasic => {
+        if bytes[index] == b'\\' {
+          index += 2;
+          continue;
+        }
+        if bytes[index..].starts_with(b"\"\"\"") {
+          state = ScanState::Normal;
+          index += 3;
+          continue;
+        }
+      },
+      ScanState::MultilineLiteral => {
+        if bytes[index..].starts_with(b"'''") {
+          state = ScanState::Normal;
+          index += 3;
+          continue;
+        }
+      },
+    }
+    index += 1;
+  }
+
+  false
+}
+
+#[derive(Debug, Clone, Copy)]
+enum ScanState {
+  Normal,
+  Basic,
+  Literal,
+  MultilineBasic,
+  MultilineLiteral,
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -257,6 +345,31 @@ name = "id"
     assert_eq!(first, second);
     assert!(first.starts_with("version = 1\n"));
     assert!(first.contains("schema = \"app\"\nname = \"users\""));
+  }
+
+  #[test]
+  fn comments_are_rejected_instead_of_dropped() {
+    let error = format_str("version = 1\n# keep me\n").expect_err("comments");
+    assert!(error.to_string().contains("cannot preserve comments"), "{error}");
+  }
+
+  #[test]
+  fn hashes_inside_strings_are_not_comments() {
+    let raw = "version = 1\n[project]\ncomment = \"a#b\"\n";
+    assert!(format_str(raw).is_ok());
+
+    let multiline = "version = 1\n[[raw]]\nname = \"x\"\nup = \"\"\"\nselect '#';\n\"\"\"\n";
+    assert!(format_str(multiline).is_ok());
+  }
+
+  #[test]
+  fn canonical_output_has_lf_and_one_trailing_newline() {
+    let raw = "version = 1\r\n[[table]]\r\nname = \"t\"\r\n";
+    let output = format_str(raw).expect("format");
+    assert!(!output.contains('\r'));
+    assert!(output.ends_with('\n'));
+    assert!(!output.ends_with("\n\n"));
+    assert!(output.lines().all(|line| !line.starts_with('\t')));
   }
 
   #[test]

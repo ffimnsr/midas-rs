@@ -21,6 +21,8 @@ use crate::schema::types::PgType;
 
 /// A view.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct View {
   /// Qualified name.
   pub name: QualifiedName,
@@ -42,6 +44,8 @@ pub struct View {
 
 /// A function.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Function {
   /// Key.
   pub key: FunctionKey,
@@ -75,6 +79,8 @@ pub struct Function {
 
 /// A procedure.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Procedure {
   /// Key.
   pub key: FunctionKey,
@@ -102,6 +108,8 @@ pub struct Procedure {
 
 /// A function argument.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct FunctionArg {
   /// Name.
   pub name: Option<String>,
@@ -115,6 +123,8 @@ pub struct FunctionArg {
 
 /// A trigger.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Trigger {
   /// Qualified name.
   pub name: QualifiedName,
@@ -140,6 +150,8 @@ pub struct Trigger {
 
 /// Trigger function invocation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct TriggerExecute {
   /// Function.
   pub function: QualifiedName,
@@ -149,6 +161,8 @@ pub struct TriggerExecute {
 
 /// Transition tables.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct TriggerReferencing {
   /// Old table.
   pub old_table: Option<String>,
@@ -158,6 +172,8 @@ pub struct TriggerReferencing {
 
 /// Constraint trigger settings.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct TriggerConstraint {
   /// Deferrable.
   pub deferrable: bool,
@@ -167,6 +183,8 @@ pub struct TriggerConstraint {
 
 /// A policy.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Policy {
   /// Qualified name.
   pub name: QualifiedName,
@@ -188,6 +206,8 @@ pub struct Policy {
 
 /// A role.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Role {
   /// Name.
   pub name: String,
@@ -216,6 +236,7 @@ pub struct Role {
 /// A secret value or environment reference.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
+#[non_exhaustive]
 pub enum Secret {
   /// Literal.
   Value(String),
@@ -225,6 +246,8 @@ pub enum Secret {
 
 /// Environment reference.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct EnvSecret {
   /// Variable name.
   pub env: String,
@@ -232,6 +255,8 @@ pub struct EnvSecret {
 
 /// A grant.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Grant {
   /// Object grammar.
   pub on: String,
@@ -245,6 +270,8 @@ pub struct Grant {
 
 /// A default privilege.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct DefaultPrivilege {
   /// Schema.
   pub in_schema: String,
@@ -258,6 +285,8 @@ pub struct DefaultPrivilege {
 
 /// A publication.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Publication {
   /// Name.
   pub name: String,
@@ -273,6 +302,8 @@ pub struct Publication {
 
 /// A subscription.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Subscription {
   /// Name.
   pub name: String,
@@ -286,6 +317,8 @@ pub struct Subscription {
 
 /// Extended statistics.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Statistics {
   /// Qualified name.
   pub name: QualifiedName,
@@ -301,6 +334,8 @@ pub struct Statistics {
 
 /// A raw SQL block.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Raw {
   /// Name.
   pub name: String,
@@ -318,6 +353,8 @@ pub struct Raw {
 
 /// An ignore rule.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Ignore {
   /// Object kind.
   pub object: String,

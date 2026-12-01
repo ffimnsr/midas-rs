@@ -19,6 +19,8 @@ use crate::schema::types::PgType;
 
 /// A table.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Table {
   /// Qualified name.
   pub name: QualifiedName,
@@ -58,6 +60,8 @@ pub struct Table {
 
 /// A table column.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Column {
   /// Column name.
   pub name: String,
@@ -87,6 +91,8 @@ pub struct Column {
 
 /// Identity column settings.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Identity {
   /// Generated always.
   pub always: bool,
@@ -106,6 +112,8 @@ pub struct Identity {
 
 /// Generated column.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Generated {
   /// Expression.
   pub expr: SqlExpr,
@@ -115,6 +123,8 @@ pub struct Generated {
 
 /// A table constraint.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Constraint {
   /// Constraint name.
   pub name: String,
@@ -153,6 +163,7 @@ pub struct Constraint {
 /// Constraint kind.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum ConstraintType {
   /// Primary key.
   PrimaryKey,
@@ -168,6 +179,8 @@ pub enum ConstraintType {
 
 /// A foreign-key reference.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ForeignKey {
   /// Target table.
   pub table: QualifiedName,
@@ -177,6 +190,8 @@ pub struct ForeignKey {
 
 /// One exclusion element.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ExcludeElement {
   /// Column.
   pub column: Option<String>,
@@ -190,6 +205,8 @@ pub struct ExcludeElement {
 
 /// An index.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Index {
   /// Qualified name.
   pub name: QualifiedName,
@@ -217,6 +234,8 @@ pub struct Index {
 
 /// One index element.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct IndexElement {
   /// Column.
   pub column: Option<String>,
@@ -234,6 +253,8 @@ pub struct IndexElement {
 
 /// Partition strategy.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct PartitionBy {
   /// Strategy.
   pub strategy: String,
@@ -243,6 +264,8 @@ pub struct PartitionBy {
 
 /// A partition.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Partition {
   /// Name.
   pub name: String,
@@ -252,6 +275,8 @@ pub struct Partition {
 
 /// Partition bound.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct PartitionBound {
   /// Range start.
   pub from: Option<Scalar>,

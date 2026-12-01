@@ -16,6 +16,8 @@ use crate::{
 
 /// A fully qualified object name.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct QualifiedName {
   /// Optional schema.
   pub schema: Option<String>,
@@ -101,6 +103,8 @@ impl fmt::Display for QualifiedName {
 
 /// A table column reference.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct QualifiedColumn {
   /// Table name.
   pub table: QualifiedName,
@@ -110,6 +114,8 @@ pub struct QualifiedColumn {
 
 /// A function key.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct FunctionKey {
   /// Name.
   pub name: QualifiedName,

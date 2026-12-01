@@ -1,0 +1,5 @@
+version = 1
+
+[[table]]
+schema = "app"
+name = "users"

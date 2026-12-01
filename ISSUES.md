@@ -1397,103 +1397,103 @@ Roadmap reference: `docs/roadmap.md` section 9.6. This phase closes the open
 
 ### 8.1 Compatibility policy and documentation
 
-- [ ] Add `docs/stability.md` defining the contract for every schema-layer surface.
-  - [ ] Table of stable versus internal surfaces, including CLI JSON output and
+- [x] Add `docs/stability.md` defining the contract for every schema-layer surface.
+  - [x] Table of stable versus internal surfaces, including CLI JSON output and
         migration file format.
-  - [ ] Additive-change rule for v1: optional fields only, unknown fields remain
+  - [x] Additive-change rule for v1: optional fields only, unknown fields remain
         errors, existing semantics do not move.
-  - [ ] `version = 2` trigger list and the required upgrade-guide structure.
-  - [ ] Deprecation policy for fields and CLI behavior, including the minimum
+  - [x] `version = 2` trigger list and the required upgrade-guide structure.
+  - [x] Deprecation policy for fields and CLI behavior, including the minimum
         warning window before removal.
-  - [ ] State format upgrade path: read old versions, reject newer versions, never
+  - [x] State format upgrade path: read old versions, reject newer versions, never
         silently rewrite an unsupported snapshot.
-  - [ ] Explicit statement that `midas_schema::schema::ir` is not a public API.
-- [ ] Update `docs/dsl.md` status from proposal to implemented, state the v1
+  - [x] Explicit statement that `midas_schema::schema::ir` is not a public API.
+- [x] Update `docs/dsl.md` status from proposal to implemented, state the v1
       contract, and link the stability policy.
-- [ ] Update `docs/roadmap.md` section 9.6 to reference this phase and tick the
+- [x] Update `docs/roadmap.md` section 9.6 to reference this phase and tick the
       versioning/policy items when complete.
-- [ ] Link the policy from `README.md` and `schemas/README.md`.
+- [x] Link the policy from `README.md` and `schemas/README.md`.
 
 ### 8.2 DSL v1 golden fixtures
 
-- [ ] Add `crates/midas-schema/tests/fixtures/dsl/v1/` with fixtures covering every
+- [x] Add `crates/midas-schema/tests/fixtures/dsl/v1/` with fixtures covering every
       top-level object kind and common shorthand forms.
-- [ ] Add a compatibility suite that loads each fixture and asserts:
-  - [ ] parse and validate succeed;
-  - [ ] `format(parse(x)) == format(x)` and a second format is byte-identical;
-  - [ ] `parse(format(x))` resolves to the same IR as `parse(x)`;
-  - [ ] `schema sql` emitted twice is byte-identical;
-  - [ ] JSON Schema validation succeeds.
-- [ ] Add negative compatibility tests:
-  - [ ] missing `version` is rejected;
-  - [ ] `version = 2` returns `Error::Unsupported`;
-  - [ ] unknown fields still fail with the field name and line;
-  - [ ] missing optional fields receive documented defaults.
-- [ ] Add a multi-file fixture proving deterministic merge order and duplicate
+- [x] Add a compatibility suite that loads each fixture and asserts:
+  - [x] parse and validate succeed;
+  - [x] `format(parse(x)) == format(x)` and a second format is byte-identical;
+  - [x] `parse(format(x))` resolves to the same IR as `parse(x)`;
+  - [x] `schema sql` emitted twice is byte-identical;
+  - [x] JSON Schema validation succeeds.
+- [x] Add negative compatibility tests:
+  - [x] missing `version` is rejected;
+  - [x] `version = 2` returns `Error::Unsupported`;
+  - [x] unknown fields still fail with the field name and line;
+  - [x] missing optional fields receive documented defaults.
+- [x] Add a multi-file fixture proving deterministic merge order and duplicate
       rejection across files.
-- [ ] Add a fixture with comments proving the formatter comment policy.
+- [x] Add a fixture with comments proving the formatter comment policy.
 
 ### 8.3 State format version
 
-- [ ] Add `state_version: u32` and a `STATE_FORMAT_VERSION` constant to
+- [x] Add `state_version: u32` and a `STATE_FORMAT_VERSION` constant to
       `crates/midas-schema/src/schema/state.rs`.
-- [ ] Serialize `state_version` in `.midas/state.json` without changing
+- [x] Serialize `state_version` in `.midas/state.json` without changing
       `schema_hash` semantics.
-- [ ] Treat a missing `state_version` as `1` so pre-stability snapshots still load.
-- [ ] Reject `state_version` newer than the binary supports with
+- [x] Treat a missing `state_version` as `1` so pre-stability snapshots still load.
+- [x] Reject `state_version` newer than the binary supports with
       `Error::Unsupported` and an actionable message.
-- [ ] Keep corrupt JSON and hash mismatch checks fail-closed.
-- [ ] Add tests for:
-  - [ ] current-version round-trip;
-  - [ ] missing `state_version` legacy load;
-  - [ ] unsupported newer version rejection;
-  - [ ] hash mismatch rejection;
-  - [ ] state round-trip produces an empty diff.
-- [ ] Add a checked-in v1 state fixture and update `contrib/todo-app/.midas/state.json`
+- [x] Keep corrupt JSON and hash mismatch checks fail-closed.
+- [x] Add tests for:
+  - [x] current-version round-trip;
+  - [x] missing `state_version` legacy load;
+  - [x] unsupported newer version rejection;
+  - [x] hash mismatch rejection;
+  - [x] state round-trip produces an empty diff.
+- [x] Add a checked-in v1 state fixture and update `contrib/todo-app/.midas/state.json`
       to the versioned shape.
-- [ ] Document the state format and upgrade procedure in `docs/stability.md`.
+- [x] Document the state format and upgrade procedure in `docs/stability.md`.
 
 ### 8.4 IR boundary and serialized shape
 
-- [ ] Mark every exported IR struct and enum `#[non_exhaustive]` and add module
+- [x] Mark every exported IR struct and enum `#[non_exhaustive]` and add module
       documentation that the Rust API is internal.
-- [ ] Route CLI state needs through `schema` helpers instead of constructing IR
+- [x] Route CLI state needs through `schema` helpers instead of constructing IR
       structs directly, so `#[non_exhaustive]` is honest.
-- [ ] Add a test proving serialized IR round-trips and produces an empty diff.
-- [ ] Add a test proving serialized IR field order and map order are deterministic.
-- [ ] Add a test that an unknown IR field or missing required IR field fails with a
+- [x] Add a test proving serialized IR round-trips and produces an empty diff.
+- [x] Add a test proving serialized IR field order and map order are deterministic.
+- [x] Add a test that an unknown IR field or missing required IR field fails with a
       schema error, not a panic or silent default.
-- [ ] If public IR remains reachable, add a `cargo semver-checks` gate; otherwise
+- [x] If public IR remains reachable, add a `cargo semver-checks` gate; otherwise
       document that the IR is excluded from the semver surface.
 
 ### 8.5 Formatter and JSON Schema freeze
 
-- [ ] Decide and implement the formatter comment policy: preserve comments in the
+- [x] Decide and implement the formatter comment policy: preserve comments in the
       canonical writer, or reject formatting when comments would be dropped.
       Silent loss is not acceptable.
-- [ ] Freeze canonical key order per object kind and snapshot every fixture.
-- [ ] Freeze array order rules: preserve declaration order for columns, enum
+- [x] Freeze canonical key order per object kind and snapshot every fixture.
+- [x] Freeze array order rules: preserve declaration order for columns, enum
       values, index columns, and partitions; sort only where the DSL defines a
       canonical set.
-- [ ] Assert LF line endings, two-space indentation, and exactly one trailing
+- [x] Assert LF line endings, two-space indentation, and exactly one trailing
       newline for every fixture.
-- [ ] Add `$id` and an `x-midas-dsl-version: 1` marker to the generated JSON Schema.
-- [ ] Add a deterministic-generation test: `schema json-schema` twice is
+- [x] Add `$id` and an `x-midas-dsl-version: 1` marker to the generated JSON Schema.
+- [x] Add a deterministic-generation test: `schema json-schema` twice is
       byte-identical and matches `schemas/schema.schema.json`.
-- [ ] Validate every v1 fixture, `schemas/todo-app.toml`, and the demo schema
+- [x] Validate every v1 fixture, `schemas/todo-app.toml`, and the demo schema
       against `schemas/schema.schema.json`.
-- [ ] Add `schema format --check` coverage for every fixture and published schema.
+- [x] Add `schema format --check` coverage for every fixture and published schema.
 
 ### 8.6 CI compatibility gate
 
-- [ ] Add a `schema-compat` CI job that runs the v1 fixture suite, state version
+- [x] Add a `schema-compat` CI job that runs the v1 fixture suite, state version
       tests, formatter snapshots, and JSON Schema validation.
-- [ ] Add a CI step that regenerates `schemas/schema.schema.json` and fails on drift.
-- [ ] Add a CI step that runs `midas schema validate --json` against every v1
+- [x] Add a CI step that regenerates `schemas/schema.schema.json` and fails on drift.
+- [x] Add a CI step that runs `midas schema validate --json` against every v1
       fixture and compares the JSON shape snapshot.
-- [ ] Add a CI step that runs `midas schema format --check` against every fixture
+- [x] Add a CI step that runs `midas schema format --check` against every fixture
       and published schema.
-- [ ] Keep the gate in the default CI path so DSL changes cannot merge without it.
+- [x] Keep the gate in the default CI path so DSL changes cannot merge without it.
 
 ## Acceptance criteria
 

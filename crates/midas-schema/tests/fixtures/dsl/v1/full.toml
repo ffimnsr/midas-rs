@@ -1,0 +1,490 @@
+version = 1
+
+[project]
+dialect = "postgres"
+default_schema = "public"
+
+[[schema]]
+name = "app"
+
+[[extension]]
+name = "pgcrypto"
+
+[[extension]]
+name = "moddatetime"
+
+[[enum]]
+schema = "app"
+name = "job_status"
+values = [
+  "draft",
+  "published",
+  "closed",
+  "archived",
+]
+
+[[enum]]
+schema = "app"
+name = "salary_timeframe"
+values = [
+  "hourly",
+  "daily",
+  "weekly",
+  "semi_monthly",
+  "monthly",
+  "quarterly",
+  "annually",
+]
+
+[[domain]]
+schema = "app"
+name = "email"
+type = "text"
+not_null = true
+
+[[domain.constraint]]
+name = "app_email_format"
+expr = "value ~ '^[^@[:space:]]+@[^@[:space:]]+$'"
+
+[[composite]]
+schema = "app"
+name = "salary_detail"
+
+[[composite.field]]
+name = "upper_limit"
+type = "text"
+
+[[composite.field]]
+name = "lower_limit"
+type = "text"
+
+[[composite.field]]
+name = "currency"
+type = "varchar(10)"
+
+[[composite.field]]
+name = "timeframe"
+type = "app.salary_timeframe"
+
+[[range]]
+schema = "app"
+name = "price_range"
+subtype = "numeric"
+subtype_opclass = "numeric_ops"
+multirange_type_name = "app.price_multirange"
+
+[[collation]]
+schema = "app"
+name = "natural"
+locale = "en-US-x-icu"
+provider = "icu"
+deterministic = true
+
+[[sequence]]
+schema = "app"
+name = "invoice_seq"
+start = 1000
+increment = 1
+min = 1
+max = 9223372036854775807
+cache = 1
+cycle = false
+
+[[table]]
+schema = "app"
+name = "users"
+comment = "Application users"
+primary_key = ["id"]
+row_level_security = true
+
+[[table.column]]
+name = "id"
+type = "bigint"
+nullable = false
+
+[table.column.identity]
+start = 10000
+
+[[table.column]]
+name = "public_id"
+type = "varchar(90)"
+nullable = false
+unique = true
+
+[[table.column]]
+name = "zitadel_id"
+type = "uuid"
+nullable = false
+unique = true
+
+[[table.column]]
+name = "created_at"
+type = "timestamptz"
+nullable = false
+
+[table.column.default]
+expr = "current_timestamp"
+
+[[table.column]]
+name = "updated_at"
+type = "timestamptz"
+nullable = false
+
+[table.column.default]
+expr = "current_timestamp"
+
+[[table.constraint]]
+name = "users_public_id_length"
+type = "check"
+expr = "char_length(public_id) >= 3"
+
+[[table]]
+schema = "app"
+name = "organizations"
+primary_key = ["id"]
+row_level_security = true
+
+[[table.column]]
+name = "id"
+type = "bigint"
+nullable = false
+identity = true
+
+[[table.column]]
+name = "owner_id"
+type = "bigint"
+nullable = false
+
+[table.column.references]
+schema = "app"
+on_delete = "cascade"
+table = "users"
+
+[[table.column]]
+name = "name"
+type = "text"
+nullable = false
+
+[[table]]
+schema = "app"
+name = "organization_members"
+primary_key = [
+  "organization_id",
+  "user_id",
+]
+
+[[table.column]]
+name = "organization_id"
+type = "bigint"
+nullable = false
+
+[table.column.references]
+schema = "app"
+on_delete = "cascade"
+table = "organizations"
+
+[[table.column]]
+name = "user_id"
+type = "bigint"
+nullable = false
+
+[table.column.references]
+schema = "app"
+on_delete = "cascade"
+table = "users"
+
+[[table.column]]
+name = "role"
+type = "text"
+nullable = false
+default = "member"
+
+[[table]]
+schema = "app"
+name = "jobs"
+primary_key = ["id"]
+row_level_security = true
+
+[[table.index]]
+name = "jobs_fts_idx"
+columns = ["fts"]
+method = "gin"
+
+[[table.index]]
+name = "jobs_active_idx"
+where = "status = 'published'"
+
+[[table.index.columns]]
+column = "organization_id"
+
+[[table.index.columns]]
+column = "created_at"
+order = "desc"
+
+[[table.column]]
+name = "id"
+type = "varchar(24)"
+nullable = false
+
+[[table.column]]
+name = "organization_id"
+type = "bigint"
+
+[table.column.references]
+schema = "app"
+on_delete = "cascade"
+table = "organizations"
+
+[[table.column]]
+name = "title"
+type = "varchar(300)"
+nullable = false
+
+[[table.column]]
+name = "description"
+type = "text"
+nullable = false
+
+[[table.column]]
+name = "status"
+type = "app.job_status"
+nullable = false
+default = "draft"
+
+[[table.column]]
+name = "salary"
+type = "app.salary_detail"
+
+[table.column.default]
+expr = "row('5', '10', 'USD', 'hourly')::app.salary_detail"
+
+[[table.column]]
+name = "created_at"
+type = "timestamptz"
+nullable = false
+
+[table.column.default]
+expr = "current_timestamp"
+
+[[table.column]]
+name = "fts"
+type = "tsvector"
+
+[table.column.generated]
+expr = "to_tsvector('english', description || ' ' || title)"
+stored = true
+
+[[table]]
+schema = "app"
+name = "contacts"
+primary_key = ["id"]
+
+[[table.column]]
+name = "id"
+type = "bigint"
+nullable = false
+identity = true
+
+[[table.column]]
+name = "email"
+type = "app.email"
+nullable = false
+unique = true
+
+[[table.column]]
+name = "price"
+type = "app.price_range"
+nullable = true
+
+[[table.column]]
+name = "note"
+type = "text"
+nullable = true
+index = true
+check = "char_length(note) < 500"
+
+[[view]]
+schema = "app"
+name = "active_users"
+definition = "select id, public_id from app.users where public_id is not null"
+check_option = "cascaded"
+
+[view.options]
+security_barrier = true
+security_invoker = true
+
+[[view]]
+schema = "app"
+name = "user_stats"
+materialized = true
+definition = "select owner_id, count(*) as orgs from app.organizations group by owner_id"
+with_data = true
+
+[[view.index]]
+name = "user_stats_owner_idx"
+columns = ["owner_id"]
+
+[[function]]
+schema = "app"
+name = "current_user_id"
+returns = "bigint"
+language = "sql"
+body = "select null::bigint"
+volatility = "stable"
+
+[[function]]
+schema = "app"
+name = "is_org_member"
+returns = "boolean"
+language = "sql"
+body = """
+select exists (
+  select 1
+  from app.organization_members m
+  where m.organization_id = org_id
+    and m.user_id = app.current_user_id()
+)
+"""
+volatility = "stable"
+security = "definer"
+
+[[function.args]]
+name = "org_id"
+type = "bigint"
+
+[[procedure]]
+schema = "app"
+name = "refresh_org_stats"
+language = "plpgsql"
+body = "begin perform 1; end"
+
+[[trigger]]
+schema = "app"
+name = "users_touch_updated_at"
+table = "users"
+timing = "before"
+events = ["update"]
+for_each = "row"
+
+[trigger.execute]
+args = ["updated_at"]
+function = "moddatetime"
+
+[[policy]]
+schema = "app"
+name = "jobs_are_publicly_readable"
+using = "true"
+table = "jobs"
+command = "select"
+roles = ["public"]
+
+[[policy]]
+schema = "app"
+name = "job_owner_can_write"
+using = "app.is_org_member(organization_id)"
+table = "jobs"
+command = "all"
+roles = ["authenticated"]
+with_check = "app.is_org_member(organization_id)"
+
+[[role]]
+name = "authenticated"
+login = false
+inherit = true
+
+[[role]]
+name = "app_reader"
+login = false
+inherit = true
+
+[[role]]
+name = "app_writer"
+login = false
+inherit = true
+member_of = ["app_reader"]
+
+[[grant]]
+to = [
+  "app_reader",
+  "app_writer",
+]
+on = "schema app"
+privileges = ["usage"]
+
+[[grant]]
+to = ["app_reader"]
+on = "table app.jobs"
+privileges = ["select"]
+
+[[grant]]
+to = ["app_writer"]
+on = "table app.jobs"
+privileges = [
+  "select",
+  "insert",
+  "update",
+  "delete",
+]
+
+[[default_privilege]]
+to = ["app_reader"]
+privileges = ["select"]
+in_schema = "app"
+on_type = "tables"
+
+[[publication]]
+name = "app_publication"
+all_tables = false
+tables = [
+  "app.users",
+  "app.organizations",
+]
+publish = [
+  "insert",
+  "update",
+  "delete",
+]
+publish_via_partition_root = false
+
+[[subscription]]
+name = "app_subscription"
+publications = ["app_publication"]
+enabled = true
+
+[subscription.connection]
+env = "REPLICA_DATABASE_URL"
+
+[[statistics]]
+schema = "app"
+name = "users_dependencies"
+columns = [
+  "public_id",
+  "created_at",
+]
+table = "users"
+kinds = [
+  "dependencies",
+  "ndistinct",
+]
+
+[[raw]]
+name = "pgrest_reload"
+up = """
+create or replace function pgrst_ddl_watch() returns event_trigger
+language plpgsql as $$ begin end; $$;
+
+create event trigger pgrst_ddl_watch
+  on ddl_command_end
+  execute procedure pgrst_ddl_watch();
+"""
+down = """
+drop event trigger if exists pgrst_ddl_watch;
+"""
+transaction = false
+dialects = ["postgres"]
+
+[[ignore]]
+schema = "app"
+name = "_legacy_*"
+object = "table"
+reason = "owned by another tool"

@@ -105,7 +105,8 @@ midas prepare --check --schema schema.toml --path .
 
 The published DSL artifacts live in [`schemas/`](schemas):
 `schema.schema.json` for editor validation and `todo-app.toml` as a complete
-example schema.
+example schema. The `version = 1` contract and compatibility rules are in
+[`docs/stability.md`](docs/stability.md).
 
 ### SQLx interoperability
 

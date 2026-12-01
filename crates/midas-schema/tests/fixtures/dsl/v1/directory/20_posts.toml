@@ -1,0 +1,21 @@
+version = 1
+
+[[table]]
+schema = "app"
+name = "posts"
+primary_key = ["id"]
+
+[[table.column]]
+name = "id"
+type = "bigint"
+nullable = false
+
+[[table.column]]
+name = "user_id"
+type = "bigint"
+nullable = false
+
+[table.column.references]
+schema = "app"
+column = "id"
+table = "users"

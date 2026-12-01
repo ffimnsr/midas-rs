@@ -14,6 +14,7 @@ use crate::{
 /// A trusted SQL expression supplied by the schema author.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
 #[serde(transparent)]
+#[non_exhaustive]
 pub struct SqlExpr(pub String);
 
 impl SqlExpr {

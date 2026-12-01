@@ -1,0 +1,11 @@
+version = 1
+
+[[table]]
+schema = "app"
+name = "users"
+primary_key = ["id"]
+
+[[table.column]]
+name = "id"
+type = "bigint"
+nullable = false

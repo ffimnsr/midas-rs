@@ -614,12 +614,15 @@ minimum bar before M1 can be considered complete.
 
 ### 9.6 Schema layer
 
+Phase 8 in `ISSUES.md` defines the current v1 compatibility contract and state
+format version; keep this section aligned with it.
+
 - [ ] Decide whether data migrations/backfills and `seed.toml` ship in 1.0; the DSL doc
       mentions them, but the roadmap did not.
-- [ ] `schema format`: deterministic TOML formatting and stable ordering.
-- [ ] JSON Schema for editor validation and `taplo` integration.
-- [ ] DSL versioning (`version = 1`) and a backward-compatibility policy.
-- [ ] Multi-file merge rules, duplicate detection, and clear file/line errors.
+- [x] `schema format`: deterministic TOML formatting and stable ordering.
+- [x] JSON Schema for editor validation and `taplo` integration.
+- [x] DSL versioning (`version = 1`) and a backward-compatibility policy.
+- [x] Multi-file merge rules, duplicate detection, and clear file/line errors.
 - [ ] Ownership, grants, comments, and extension ownership in diff and introspection.
 - [ ] Expression normalization for defaults/checks, and `USING` expressions for type
       changes that need a cast.

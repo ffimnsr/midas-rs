@@ -1,6 +1,9 @@
-# Midas DSL — Design Proposal
+# Midas DSL — Reference
 
-> Status: proposal, not implemented.
+> Status: implemented for Postgres.
+>
+> Stability: `version = 1` is the current authoring contract. See
+> [stability.md](stability.md) for compatible and breaking changes.
 >
 > Goal: a declarative, Prisma-like schema language that compiles to Postgres DDL and
 > integrates with Midas' existing `-- !UP` / `-- !DOWN` migration workflow.

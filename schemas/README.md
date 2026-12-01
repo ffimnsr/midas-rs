@@ -28,3 +28,6 @@ path = "schemas/schema.schema.json"
 ```
 
 The DSL is Postgres-only. SQLite demos use normal SQL migrations.
+
+The `version = 1` compatibility contract is documented in
+[`docs/stability.md`](../docs/stability.md).
