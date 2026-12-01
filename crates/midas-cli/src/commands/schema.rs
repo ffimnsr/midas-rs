@@ -214,8 +214,10 @@ fn object_counts(schema: &schema::ir::Schema) -> serde_json::Value {
     "grants": schema.grants.len(),
     "default_privileges": schema.default_privileges.len(),
     "publications": schema.publications.len(),
+    "subscriptions": schema.subscriptions.len(),
     "statistics": schema.statistics.len(),
     "raw": schema.raw.len(),
+    "ignores": schema.ignores.len(),
   })
 }
 

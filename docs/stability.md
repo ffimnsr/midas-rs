@@ -79,6 +79,9 @@ parse partially.
 - `schema_hash` covers only the serialized schema, not `state_version`.
 - Future versions add an explicit converter and keep old readers rejecting newer
   data rather than guessing.
+- Snapshots written before expression defaults became distinguishable stored them
+  as plain strings. They still load as version 1, but expression defaults cannot
+  be recovered from those snapshots; regenerate state when that matters.
 
 ## Comments and formatting
 

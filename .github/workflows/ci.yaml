@@ -73,6 +73,9 @@ jobs:
             target/debug/midas schema validate --json "$file" >/dev/null
             target/debug/midas schema format --check "$file"
           done
+          for file in crates/midas-schema/tests/fixtures/dsl/v1/directory/*.toml; do
+            target/debug/midas schema format --check "$file"
+          done
           target/debug/midas schema validate crates/midas-schema/tests/fixtures/dsl/v1/directory
   feature-matrix:
     runs-on: ubuntu-latest
