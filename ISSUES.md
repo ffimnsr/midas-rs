@@ -18,6 +18,8 @@
 - Phase 8 runs after Phases 3, 4, 5, and 6 have landed. It freezes the DSL v1 and
   IR serialization contracts; do not start it while schema semantics are still
   moving.
+- Phase 9 is proposed and starts only after Phase 8 is accepted. TOML remains the
+  canonical authoring format until the `.midas` parity gate passes.
 - Each phase lists a **write scope**. Do not edit files outside it without
   coordinating with the owner of the other phase.
 - Every checked item must land with a test: unit, integration, snapshot, compile
@@ -61,6 +63,7 @@ Phase 0  Foundation & Shared Interfaces
    │      └── Phase 6  Codegen & Offline Metadata
    ├── Phase 7  Hardening, CI & Release Automation
    └── Phase 8  Schema DSL & IR Stability (after Phases 3–6)
+          └── Phase 9  schema.midas Front-End (proposed, after Phase 8)
 ```
 
 | Phase | Name | Depends on | Primary write scope |
@@ -74,6 +77,7 @@ Phase 0  Foundation & Shared Interfaces
 | 6 | Codegen & Offline Metadata | 3 | `crates/midas/src/codegen/*`, `crates/midas/src/sqlx/offline.rs`, `crates/midas-cli/src/commands/generate.rs` |
 | 7 | Hardening, CI & Release Automation | 0 | `.github/workflows/*`, `ci/*`, `deny.toml`, integration tests, container/deb smoke tests |
 | 8 | Schema DSL & IR Stability | 3, 4, 5, 6 | `crates/midas-schema/src/schema/{ast,ir,state,format,mod}.rs`, `crates/midas-cli/src/commands/schema.rs`, `docs/*`, `schemas/*`, compatibility fixtures, CI |
+| 9 | schema.midas Front-End | 3, 8 | `crates/midas-schema/src/schema/midas/*`, schema selection in `crates/midas/src/config.rs` and `crates/midas-cli/src/commands/*`, `docs/schema-midas.md`, parity fixtures, CI |
 
 ---
 
@@ -1514,3 +1518,196 @@ Roadmap reference: `docs/roadmap.md` section 9.6. This phase closes the open
   `schemas/README.md` describe the same stable/internal boundary.
 - AC-8.8 The `schema-compat` CI job fails when fixtures, state format, formatter
   output, or published JSON Schema drift.
+
+---
+
+# Phase 9 — schema.midas Front-End
+
+> Status: proposed; not started. Start only after Phase 8 is accepted. TOML stays
+> canonical until the parity gate in this phase passes.
+
+## Goals and overview
+
+Add an optional Prisma-like authoring file, `schema.midas`, that compiles into the
+existing `ast::File` and IR. Parsing, validation, diffing, SQL emission, state,
+codegen, and offline metadata must remain unchanged. There must never be a
+second semantic model.
+
+TOML remains the canonical format. `schema.midas` is an alternate front-end for
+teams that prefer relation-style syntax. A project uses one authoring file, not
+both.
+
+Illustrative syntax, not a frozen grammar:
+
+```text
+version 1
+
+project {
+  dialect = "postgres"
+  default_schema = "public"
+}
+
+schema app
+extension pgcrypto
+
+enum JobStatus {
+  draft
+  published
+  closed
+}
+
+model User {
+  id        BigInt   @id @identity
+  publicId  String   @unique @type("varchar(90)") @map("public_id")
+  email     String
+  createdAt DateTime @default(now()) @map("created_at")
+  orgId     BigInt   @references(Org.id, onDelete: cascade)
+
+  @@schema("app")
+  @@index([email], name: "users_email_idx")
+  @@check("char_length(public_id) >= 3", name: "users_public_id_length")
+}
+```
+
+Roadmap reference: `docs/roadmap.md` schema layer; depends on the Phase 8 v1
+contract.
+
+## Rules
+
+- TOML is canonical. `schema.midas` is optional and must lower to the same
+  `ast::File` and IR. No feature may exist only in `.midas`.
+- No implicit relations. `@references` is explicit; do not invent relation
+  fields, pluralization, or magic column names.
+- No runtime, macros, conditionals, imports, or computation. The syntax is static
+  and declarative.
+- SQL expressions remain strings with the same semicolon rules as TOML.
+- One authoring source per project. `schema.midas` is never auto-mixed with
+  `schema.toml` or directory mode.
+- File name is `schema.midas`, not `.midas`, to avoid colliding with
+  `.midas/state.json`.
+- `.midas` directory mode is out of scope for the first release; one file only.
+- Diagnostics use byte, line, and column spans. Errors name the file and show the
+  offending token.
+- The formatter preserves comments. Silent comment loss is not acceptable.
+- Every parity claim requires a fixture pair or CI gate.
+
+## Work items
+
+### 9.1 Syntax contract and documentation
+
+- [ ] Add `docs/schema-midas.md` with the complete grammar and examples.
+  - [ ] Require a `version 1` directive at the top.
+  - [ ] Define `project`, `schema`, `extension`, `enum`, `model`, and the
+        advanced blocks needed for full DSL parity.
+  - [ ] Define primitive types and aliases (`String`, `Int`, `BigInt`,
+        `Boolean`, `DateTime`, `Decimal`, `Json`, `Uuid`, `Bytes`) and the
+        exact `@type("...")` escape hatch.
+  - [ ] Define `?` nullability, `[]` arrays, and default literals.
+  - [ ] Define field attributes: `@id`, `@identity`, `@unique`, `@index`,
+        `@default`, `@map`, `@type`, `@references`, `@check`, `@comment`.
+  - [ ] Define model attributes: `@@schema`, `@@map`, `@@primaryKey`,
+        `@@index`, `@@unique`, `@@check`, `@@partitionBy`, `@@inherits`,
+        `@@rowLevelSecurity`, `@@comment`.
+  - [ ] Define advanced blocks for views, domains, composites, ranges,
+        sequences, functions, procedures, triggers, policies, roles, grants,
+        default privileges, publications, statistics, raw, and ignore.
+  - [ ] Define `//` and `/* ... */` comments and string/SQL escaping.
+  - [ ] Document that TOML remains canonical and conversion is lossless at the IR
+        level.
+- [ ] Add `.midas` examples mirroring `schemas/todo-app.toml` and the v1 full
+      fixture.
+
+### 9.2 Lexer, CST, and parser
+
+- [ ] Add `crates/midas-schema/src/schema/midas/{lexer,cst,parser,diag}.rs`.
+- [ ] Keep a lossless CST with tokens, comments, and spans; do not discard
+      comments at parse time.
+- [ ] Implement recursive-descent parsing with precise file/line/column errors.
+- [ ] Reject duplicate fields, duplicate blocks, unknown attributes, and
+      unterminated strings.
+- [ ] Enforce resource bounds: maximum file size, token count, and nesting depth.
+- [ ] Add unit tests for every grammar production and malformed input.
+- [ ] Add a fuzz target for the lexer and parser.
+
+### 9.3 Lowering to AST and IR
+
+- [ ] Lower the CST directly to `ast::File`; never construct a second semantic
+      tree or drive `ir` directly.
+- [ ] Resolve model/column names, `@@schema`, `@@map`, `@map`, and qualified
+      references deterministically.
+- [ ] Map Prisma-like primitive names to canonical IR types and preserve arrays,
+      precision, and nullability.
+- [ ] Reuse the existing `resolve` and `validate` stages for all semantic rules.
+- [ ] Add tests proving every `.midas` fixture produces the same IR as its TOML
+      sibling.
+- [ ] Add tests for duplicate names, unknown targets, invalid attributes, and
+      missing `version 1`.
+
+### 9.4 Configuration and CLI selection
+
+- [ ] Implement the existing `[project].schema` setting; it is currently parsed
+      but unused.
+- [ ] Select the parser from the selected file extension: `.toml` or `.midas`.
+- [ ] Apply precedence: `--schema` flag > `[project].schema` > `schema.toml`.
+- [ ] If both default files exist and no source is selected, fail with an
+      actionable error instead of guessing.
+- [ ] Make `schema validate`, `schema sql`, `schema format`, `generate`,
+      `prepare`, `migrate dev`, `db push`, and `db diff` accept `.midas`.
+- [ ] Keep `schema json-schema` TOML-only; add a separate grammar reference for
+      `.midas` if needed.
+- [ ] Keep `db pull` output as TOML by default; add an explicit `--format midas`
+      option only after parity passes.
+- [ ] Add CLI tests for source selection, conflicting files, and every affected
+      command.
+
+### 9.5 Formatter and converter
+
+- [ ] Add a canonical `.midas` formatter with stable block/attribute order,
+      two-space indentation, LF, and one trailing newline.
+- [ ] Preserve `//` and `/* ... */` comments through formatting.
+- [ ] Add `schema format --check` support for `.midas`.
+- [ ] Add `midas schema convert --from <toml|midas> --to <toml|midas>` for
+      migration and parity proof.
+- [ ] Add tests for formatter idempotence, comment preservation, and conversion
+      round-trip.
+
+### 9.6 Parity fixtures and CI gate
+
+- [ ] Add `crates/midas-schema/tests/fixtures/parity/v1/` with TOML/MIDAS pairs
+      covering every top-level object kind.
+- [ ] Assert for each pair:
+  - [ ] `ir(toml) == ir(midas)`;
+  - [ ] `create_sql(toml) == create_sql(midas)`;
+  - [ ] validation diagnostics are equivalent;
+  - [ ] formatting is idempotent;
+  - [ ] converting TOML -> MIDAS -> TOML produces the same IR.
+- [ ] Add a CI `midas-parity` job running the parity suite and both formatters.
+- [ ] Add a test that a feature present in TOML but missing in MIDAS fails the
+      parity matrix, not just a documentation warning.
+- [ ] Fuzz the parser for 30 seconds in CI.
+
+### 9.7 Rollout and stability
+
+- [ ] Update `docs/stability.md` with the `.midas` v1 syntax contract and the
+      parity rule.
+- [ ] Add `schema.midas` examples to `contrib/` only after the parity gate passes.
+- [ ] Keep migration file format, state snapshots, and metadata unchanged.
+- [ ] Keep `schema.toml` as the default in existing projects; no forced migration.
+- [ ] Document that both syntaxes produce byte-identical SQL and the same state.
+
+## Acceptance criteria
+
+- AC-9.1 The full v1 fixture pair produces identical IR and byte-identical
+  `schema sql` output.
+- AC-9.2 Every top-level DSL object kind has a working `schema.midas` form with
+  TOML/MIDAS parity tests.
+- AC-9.3 Parser diagnostics include file, line, column, and offending token.
+- AC-9.4 `.midas` formatting is idempotent, LF-only, and preserves comments.
+- AC-9.5 A project cannot accidentally mix TOML and MIDAS sources; conflicting
+  default files fail with an actionable error.
+- AC-9.6 `schema validate`, `schema sql`, `schema format`, `generate`, `prepare`,
+  `migrate dev`, `db push`, and `db diff` select the correct parser from the
+  source path.
+- AC-9.7 `schema convert` round-trips TOML -> MIDAS -> TOML with an empty diff.
+- AC-9.8 The parity CI gate and fuzz target pass, and `docs/stability.md`
+  documents the optional-front-end boundary.
