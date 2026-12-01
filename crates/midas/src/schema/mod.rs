@@ -67,6 +67,21 @@ pub fn to_toml(schema: &ir::Schema) -> Result<String> {
   write::to_toml(schema)
 }
 
+/// Emit create-from-empty SQL for a specific dialect.
+///
+/// Only Postgres is implemented today. Other dialects return
+/// [`Error::UnsupportedFeature`] so callers can surface a precise diagnostic.
+pub fn create_sql_for(dialect: &str, schema: &ir::Schema) -> Result<String> {
+  match dialect {
+    "postgres" => create_sql(schema),
+    "sqlite" => Err(Error::unsupported_feature("sqlite", "schema DSL emission")),
+    "mysql" => Err(Error::unsupported_feature("mysql", "schema DSL emission")),
+    other => Err(Error::Unsupported(format!(
+      "unsupported schema dialect `{other}`"
+    ))),
+  }
+}
+
 /// Emit create-from-empty SQL.
 pub fn create_sql(schema: &ir::Schema) -> Result<String> {
   emit::create_sql(schema)

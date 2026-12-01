@@ -1,0 +1,77 @@
+version = 1
+
+[[enum]]
+schema = "public"
+name = "status"
+values = ["active", "in-progress", "done"]
+
+[[domain]]
+schema = "public"
+name = "email"
+type = "text"
+not_null = true
+
+[[table]]
+schema = "public"
+name = "accounts"
+
+[[table.column]]
+name = "id"
+type = "bigint"
+nullable = false
+primary_key = true
+
+[[table.column]]
+name = "status"
+type = "status"
+nullable = false
+
+[[table.column]]
+name = "email"
+type = "email"
+nullable = true
+
+[[table.column]]
+name = "tags"
+type = "text[]"
+nullable = false
+
+[[table.column]]
+name = "metadata"
+type = "jsonb"
+nullable = true
+
+[[table.column]]
+name = "external_id"
+type = "uuid"
+nullable = true
+
+[[table.column]]
+name = "balance"
+type = "numeric(12,2)"
+nullable = false
+
+[[table.column]]
+name = "created_at"
+type = "timestamptz"
+nullable = false
+
+[[table.column]]
+name = "birthday"
+type = "date"
+nullable = true
+
+[[table]]
+schema = "public"
+name = "notes"
+
+[[table.column]]
+name = "id"
+type = "integer"
+nullable = false
+primary_key = true
+
+[[table.column]]
+name = "body"
+type = "text"
+nullable = true

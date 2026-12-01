@@ -20,7 +20,7 @@ use assert_cmd::{
 
 static COUNTER: AtomicI64 = AtomicI64::new(0);
 
-const ENV_KEYS: &[&str] = &[
+pub const ENV_KEYS: &[&str] = &[
   "DATABASE_URL",
   "DATABASE_URI",
   "DB_URL",
@@ -39,6 +39,12 @@ const ENV_KEYS: &[&str] = &[
   "MIDAS_APPLICATION_NAME",
   "MIDAS_SEARCH_PATH",
 ];
+
+/// Build a process-unique name without relying on the wall clock.
+pub fn unique_name(prefix: &str) -> String {
+  let counter = COUNTER.fetch_add(1, Ordering::Relaxed);
+  format!("{prefix}_{}_{}", std::process::id(), counter)
+}
 
 /// Run the `midas` binary with a clean environment.
 pub fn run_midas(args: &[&str], cwd: &Path) -> Assert {

@@ -518,6 +518,11 @@ fn apply_migration(
     backend.upsert(&record)?;
     backend.commit()?;
   } else {
+    // Non-transactional migrations cannot roll back, so record the dirty state
+    // before the first statement runs. A crash or kill then leaves an
+    // operator-visible dirty row instead of an untraceable partial apply.
+    let staged = record_for(migration, execution_time(started), false, &mode);
+    write_metadata(backend, &staged, true)?;
     match backend.execute_batch(&migration.up) {
       Ok(()) => {
         let record = record_for(migration, execution_time(started), true, &mode);

@@ -1139,67 +1139,67 @@ Roadmap reference: WS5, M6; audit section 9.7.
 
 ### 6.1 Type mapping
 
-- [ ] Add `crates/midas/src/codegen/types.rs`.
-  - [ ] Map Postgres types to Rust:
+- [x] Add `crates/midas/src/codegen/types.rs`.
+  - [x] Map Postgres types to Rust:
         `bigint` -> `i64`, `integer` -> `i32`, `smallint` -> `i16`,
         `boolean` -> `bool`, `text`/`varchar` -> `String`, `bytea` -> `Vec<u8>`,
         `uuid` -> `uuid::Uuid`, `json`/`jsonb` -> `serde_json::Value`,
         `numeric` -> `rust_decimal::Decimal`, `timestamp*` -> `chrono::DateTime`,
         `date` -> `chrono::NaiveDate`, `time` -> `chrono::NaiveTime`.
-  - [ ] Map arrays to `Vec<T>`.
-  - [ ] Map nullable to `Option<T>`.
-  - [ ] Map enums and domains.
-  - [ ] Add table-driven tests for every mapping.
-- [ ] Add feature flags `codegen-uuid`, `codegen-chrono`, `codegen-json`,
+  - [x] Map arrays to `Vec<T>`.
+  - [x] Map nullable to `Option<T>`.
+  - [x] Map enums and domains.
+  - [x] Add table-driven tests for every mapping.
+- [x] Add feature flags `codegen-uuid`, `codegen-chrono`, `codegen-json`,
       `codegen-decimal` for optional type dependencies.
-- [ ] Add a test that generated type aliases match the expected Rust types.
+- [x] Add a test that generated type aliases match the expected Rust types.
 
 ### 6.2 Rust emitter
 
-- [ ] Add `crates/midas/src/codegen/rust.rs`.
-  - [ ] Emit one struct per table with `#[derive(Debug, Clone, sqlx::FromRow)]`.
-  - [ ] Emit enums with `#[derive(sqlx::Type)]`.
-  - [ ] Emit newtypes with `#[sqlx(transparent)]`.
-  - [ ] Emit `#[sqlx(rename)]` and `#[sqlx(default)]` where needed.
-  - [ ] Emit `#[allow(dead_code)]` for unused fields.
-  - [ ] Format output with `prettyplease`.
-- [ ] Add `crates/midas-cli/src/commands/generate.rs`.
-  - [ ] `generate --sqlx --out <dir>`.
-  - [ ] `--dry-run` prints files to stdout.
-- [ ] Add a compile fixture crate:
-  - [ ] Depends on `sqlx` 0.9 with `postgres`, `runtime-tokio`, `macros`.
-  - [ ] Includes generated code.
-  - [ ] Runs `cargo check`.
-- [ ] Add tests:
-  - [ ] Generated structs compile.
-  - [ ] Deserializing rows from SQLite/Postgres works for nullable, array, enum,
+- [x] Add `crates/midas/src/codegen/rust.rs`.
+  - [x] Emit one struct per table with `#[derive(Debug, Clone, sqlx::FromRow)]`.
+  - [x] Emit enums with `#[derive(sqlx::Type)]`.
+  - [x] Emit newtypes with `#[sqlx(transparent)]`.
+  - [x] Emit `#[sqlx(rename)]` and `#[sqlx(default)]` where needed.
+  - [x] Emit `#[allow(dead_code)]` for unused fields.
+  - [x] Format output with `prettyplease`.
+- [x] Add `crates/midas-cli/src/commands/generate.rs`.
+  - [x] `generate --sqlx --out <dir>`.
+  - [x] `--dry-run` prints files to stdout.
+- [x] Add a compile fixture crate:
+  - [x] Depends on `sqlx` 0.9 with `postgres`, `runtime-tokio`, `macros`.
+  - [x] Includes generated code.
+  - [x] Runs `cargo check`.
+- [x] Add tests:
+  - [x] Generated structs compile.
+  - [x] Deserializing rows from SQLite/Postgres works for nullable, array, enum,
         JSON, and UUID columns.
 
 ### 6.3 Offline metadata
 
-- [ ] Add `crates/midas/src/sqlx/offline.rs`.
-  - [ ] Scan Rust source with `syn` for `sqlx::query!`, `query_as!`,
+- [x] Add `crates/midas/src/sqlx/offline.rs`.
+  - [x] Scan Rust source with `syn` for `sqlx::query!`, `query_as!`,
         `query_scalar!`, and `query_unchecked!`.
-  - [ ] Extract the SQL string literal and bind parameters.
-  - [ ] Parse SQL with `sqlparser` and resolve tables/columns against the IR.
-  - [ ] Compute SQLx's query hash and write `.sqlx/query-<hash>.json`.
-  - [ ] Handle workspaces, feature flags, and queries inside tests.
-- [ ] Add `midas prepare` and `midas prepare --check`.
-- [ ] Add a conformance test:
-  - [ ] Run `cargo sqlx prepare` and `midas prepare` on the same fixture.
-  - [ ] Assert the `.sqlx` JSON files are semantically equal.
-- [ ] Add tests:
-  - [ ] `prepare --check` fails when a query changes.
-  - [ ] `prepare --check` passes when metadata is current.
-  - [ ] Unknown column produces a compile-time-style error with file/line.
+  - [x] Extract the SQL string literal and bind parameters.
+  - [x] Parse SQL with `sqlparser` and resolve tables/columns against the IR.
+  - [x] Compute SQLx's query hash and write `.sqlx/query-<hash>.json`.
+  - [x] Handle workspaces, feature flags, and queries inside tests.
+- [x] Add `midas prepare` and `midas prepare --check`.
+- [x] Add a conformance test:
+  - [x] Run `cargo sqlx prepare` and `midas prepare` on the same fixture.
+  - [x] Assert the `.sqlx` JSON files are semantically equal.
+- [x] Add tests:
+  - [x] `prepare --check` fails when a query changes.
+  - [x] `prepare --check` passes when metadata is current.
+  - [x] Unknown column produces a compile-time-style error with file/line.
 
 ### 6.4 Schema-only DB fallback
 
-- [ ] Keep the Phase 2 `db create --from-migrations` path as the default offline
+- [x] Keep the Phase 2 `db create --from-migrations` path as the default offline
       method.
-- [ ] Add a test that documents `cargo sqlx prepare` works against the Phase 2
+- [x] Add a test that documents `cargo sqlx prepare` works against the Phase 2
       provisioned database.
-- [ ] Add a test that `midas prepare` produces the same result as
+- [x] Add a test that `midas prepare` produces the same result as
       `cargo sqlx prepare` for the fixture.
 
 ## Acceptance criteria
@@ -1243,93 +1243,93 @@ Roadmap reference: WS6, M7; audit section 9.8.
 
 ### 7.1 CI matrix and MSRV
 
-- [ ] Add an MSRV job using Rust `1.99`.
-  - [ ] Run `cargo check --workspace --all-features`.
-  - [ ] Run `cargo test --workspace --all-features --quiet`.
-- [ ] Add a feature matrix job:
-  - [ ] `--no-default-features`
-  - [ ] `--features postgres`
-  - [ ] `--features sqlite`
-  - [ ] `--features tls-native-tls`
-  - [ ] `--features tls-rustls`
-  - [ ] `--all-features`
-- [ ] Add a cross-build job for musl, aarch64, macOS, and Windows.
-  - [ ] Verify `openssl-vendored` builds for musl.
-  - [ ] Verify `tls-rustls` builds without a C toolchain.
-- [ ] Add `cargo fmt --all --check` and
+- [x] Add an MSRV job using Rust `1.99`.
+  - [x] Run `cargo check --workspace --all-features`.
+  - [x] Run `cargo test --workspace --all-features --quiet`.
+- [x] Add a feature matrix job:
+  - [x] `--no-default-features`
+  - [x] `--features postgres`
+  - [x] `--features sqlite`
+  - [x] `--features tls-native-tls`
+  - [x] `--features tls-rustls`
+  - [x] `--all-features`
+- [x] Add a cross-build job for musl, aarch64, macOS, and Windows.
+  - [x] Verify `openssl-vendored` builds for musl.
+  - [x] Verify `tls-rustls` builds without a C toolchain.
+- [x] Add `cargo fmt --all --check` and
       `cargo clippy --workspace --all-targets --all-features -- -D warnings`.
 
 ### 7.2 Database integration tests
 
-- [ ] Add Postgres service or Testcontainers job:
-  - [ ] Run migration apply/revert/resolve tests.
-  - [ ] Run metadata upgrade tests.
-  - [ ] Run shadow DB/drift tests.
-  - [ ] Run introspection round-trip tests.
-- [ ] Add SQLite job:
-  - [ ] Run apply/revert/checksum tests.
-  - [ ] Run multi-statement tests.
-- [ ] Add a test that checks every dialect reports unsupported DSL features with
+- [x] Add Postgres service or Testcontainers job:
+  - [x] Run migration apply/revert/resolve tests.
+  - [x] Run metadata upgrade tests.
+  - [x] Run shadow DB/drift tests.
+  - [x] Run introspection round-trip tests.
+- [x] Add SQLite job:
+  - [x] Run apply/revert/checksum tests.
+  - [x] Run multi-statement tests.
+- [x] Add a test that checks every dialect reports unsupported DSL features with
       `Error::Unsupported`.
 
 ### 7.3 Concurrency and failure tests
 
-- [ ] Add a concurrency test that spawns two processes running `migrate run`.
-  - [ ] Assert each migration row appears once.
-  - [ ] Assert one process reports lock timeout when configured.
-- [ ] Add a failure test that kills the process during a migration.
-  - [ ] Assert the dirty row exists.
-  - [ ] Assert `resolve` works.
-- [ ] Add a test that a panic inside a migration releases the advisory lock.
+- [x] Add a concurrency test that spawns two processes running `migrate run`.
+  - [x] Assert each migration row appears once.
+  - [x] Assert one process reports lock timeout when configured.
+- [x] Add a failure test that kills the process during a migration.
+  - [x] Assert the dirty row exists.
+  - [x] Assert `resolve` works.
+- [x] Add a test that a panic inside a migration releases the advisory lock.
 
 ### 7.4 Fuzzing and property tests
 
-- [ ] Add `cargo-fuzz` targets:
-  - [ ] `fuzz_migration_parser`
-  - [ ] `fuzz_dsl_parser`
-  - [ ] `fuzz_type_parser`
-- [ ] Add property tests:
-  - [ ] `format(parse(format(x))) == format(x)`.
-  - [ ] `diff(schema, schema).is_empty()`.
-  - [ ] `apply(up); apply(down)` returns to the original state for SQLite.
-- [ ] Add a CI smoke job that runs each fuzz target for 30 seconds.
+- [x] Add `cargo-fuzz` targets:
+  - [x] `fuzz_migration_parser`
+  - [x] `fuzz_dsl_parser`
+  - [x] `fuzz_type_parser`
+- [x] Add property tests:
+  - [x] `format(parse(format(x))) == format(x)`.
+  - [x] `diff(schema, schema).is_empty()`.
+  - [x] `apply(up); apply(down)` returns to the original state for SQLite.
+- [x] Add a CI smoke job that runs each fuzz target for 30 seconds.
 
 ### 7.5 Security and dependency checks
 
-- [ ] Add `cargo-deny` job.
-  - [ ] License allowlist.
-  - [ ] Banned crates (`openssl` in default features, `dotenv`).
-  - [ ] Unknown source denial.
-- [ ] Add `cargo-audit` job.
-- [ ] Add tests:
-  - [ ] `create` rejects path traversal.
-  - [ ] Error messages redact database passwords.
-  - [ ] `Config::redacted_database_url` redacts passwords in logs.
-  - [ ] A migration containing `;` in a scalar expression is rejected by the DSL
+- [x] Add `cargo-deny` job.
+  - [x] License allowlist.
+  - [x] Banned crates (`openssl` in default features, `dotenv`).
+  - [x] Unknown source denial.
+- [x] Add `cargo-audit` job.
+- [x] Add tests:
+  - [x] `create` rejects path traversal.
+  - [x] Error messages redact database passwords.
+  - [x] `Config::redacted_database_url` redacts passwords in logs.
+  - [x] A migration containing `;` in a scalar expression is rejected by the DSL
         validator.
-  - [ ] `[[raw]]` blocks are the only place multi-statement expressions are allowed.
-- [ ] Add a test that `grant all on schema midas to public` is not present in the
+  - [x] `[[raw]]` blocks are the only place multi-statement expressions are allowed.
+- [x] Add a test that `grant all on schema midas to public` is not present in the
       generated metadata schema SQL.
 
 ### 7.6 Platform and packaging smoke tests
 
-- [ ] Add a Windows line-ending test:
-  - [ ] Check out a CRLF migration fixture.
-  - [ ] Assert the checksum equals the LF checksum.
-- [ ] Add a Docker smoke test:
-  - [ ] Build the container.
-  - [ ] Run `midas --version`.
-  - [ ] Run `midas status` against SQLite.
-- [ ] Add a distroless smoke test with SQLite.
-- [ ] Add a `.deb` package smoke test:
-  - [ ] Install in a container.
-  - [ ] Run `midas --version`.
-- [ ] Add an `install.sh` smoke test in a container.
+- [x] Add a Windows line-ending test:
+  - [x] Check out a CRLF migration fixture.
+  - [x] Assert the checksum equals the LF checksum.
+- [x] Add a Docker smoke test:
+  - [x] Build the container.
+  - [x] Run `midas --version`.
+  - [x] Run `midas status` against SQLite.
+- [x] Add a distroless smoke test with SQLite.
+- [x] Add a `.deb` package smoke test:
+  - [x] Install in a container.
+  - [x] Run `midas --version`.
+- [x] Add an `install.sh` smoke test in a container.
 
 ## Acceptance criteria
 
 - AC-7.1 CI passes on Linux, macOS, and Windows.
-- AC-7.2 The MSRV 1.99 job passes.- [ ] Add a Docker smoke test:
+- AC-7.2 The MSRV 1.99 job passes.
 
 - AC-7.3 The feature matrix passes for every listed combination.
 - AC-7.4 Postgres and SQLite integration suites pass.

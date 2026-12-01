@@ -9,6 +9,7 @@ pub mod doctor;
 pub mod generate;
 pub mod migrate;
 pub mod migrate_dev;
+pub mod prepare;
 pub mod schema;
 pub mod sqlx;
 
@@ -58,6 +59,7 @@ pub fn register(app: Command) -> Command {
   let app = schema::register(app);
   let app = app.subcommand(db_command());
   let app = generate::register(app);
+  let app = prepare::register(app);
   let app = doctor::register(app);
   sqlx::register(app)
 }
@@ -76,6 +78,9 @@ pub fn dispatch(matches: &ArgMatches, context: &Context) -> Result<()> {
   }
   if generate::owns(name) {
     return generate::dispatch(name, sub, context);
+  }
+  if prepare::owns(name) {
+    return prepare::dispatch(name, sub, context);
   }
   if doctor::owns(name) {
     return doctor::dispatch(name, sub, context);
@@ -133,7 +138,7 @@ mod tests {
       .collect::<Vec<_>>();
 
     for expected in [
-      "init", "run", "info", "db", "schema", "generate", "sqlx", "doctor",
+      "init", "run", "info", "db", "schema", "generate", "prepare", "sqlx", "doctor",
     ] {
       assert!(names.contains(&expected), "missing `{expected}` in {names:?}");
     }

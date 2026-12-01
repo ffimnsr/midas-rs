@@ -68,6 +68,24 @@ impl PostgresFlavor {
   }
 }
 
+/// SQL used to create the Midas metadata table.
+///
+/// The DDL deliberately grants nothing. The migration table is created by the
+/// connecting role and must never be opened to `PUBLIC`.
+pub fn metadata_table_ddl(table: &str) -> String {
+  format!(
+    "create table {table} (
+      version bigint primary key,
+      description text not null,
+      installed_on timestamptz not null default now(),
+      success boolean not null,
+      checksum bytea not null,
+      execution_time bigint not null,
+      down_checksum bytea
+    )"
+  )
+}
+
 /// PostgreSQL connection implementing every backend capability.
 pub struct Postgres {
   client: Client,
@@ -344,17 +362,7 @@ impl MigrationStore for Postgres {
       .get(0);
 
     if !exists {
-      self.client.batch_execute(&format!(
-        "create table {table} (
-          version bigint primary key,
-          description text not null,
-          installed_on timestamptz not null default now(),
-          success boolean not null,
-          checksum bytea not null,
-          execution_time bigint not null,
-          down_checksum bytea
-        )"
-      ))?;
+      self.client.batch_execute(&metadata_table_ddl(&table))?;
       self.sqlx_managed = false;
       return Ok(());
     }

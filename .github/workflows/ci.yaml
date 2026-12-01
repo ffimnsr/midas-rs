@@ -55,6 +55,8 @@ jobs:
           - "--no-default-features"
           - "--no-default-features --features postgres"
           - "--no-default-features --features sqlite"
+          - "--no-default-features --features postgres,tls-native-tls"
+          - "--no-default-features --features postgres,tls-rustls"
           - "--all-features"
     steps:
       - uses: actions/checkout@v4
@@ -81,6 +83,8 @@ jobs:
           toolchain: "1.99.0"
       - name: Check MSRV
         run: cargo check --workspace --all-targets --all-features --locked --verbose
+      - name: Test MSRV
+        run: cargo test --workspace --all-features --quiet --locked
   test:
     runs-on: ${{ matrix.os }}
     needs:
@@ -306,6 +310,31 @@ jobs:
       - name: Check offline metadata
         working-directory: crates/midas/tests/fixtures/sqlx-prepare
         run: cargo sqlx prepare --check --workspace -- --all-targets --all-features
+      - name: Snapshot cargo sqlx metadata
+        run: cp -r crates/midas/tests/fixtures/sqlx-prepare/.sqlx /tmp/sqlx-expected
+      - name: Generate metadata with midas prepare
+        run: >-
+          cargo run -p midas-cli --all-features -- prepare
+          --schema crates/midas/tests/fixtures/sqlx-prepare/schema.toml
+          --path crates/midas/tests/fixtures/sqlx-prepare
+      - name: Compare midas and cargo sqlx metadata
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, sys
+          expected_dir = pathlib.Path("/tmp/sqlx-expected")
+          actual_dir = pathlib.Path("crates/midas/tests/fixtures/sqlx-prepare/.sqlx")
+          expected = {p.name: json.loads(p.read_text()) for p in expected_dir.glob("query-*.json")}
+          actual = {p.name: json.loads(p.read_text()) for p in actual_dir.glob("query-*.json")}
+          if expected != actual:
+              print("midas prepare differs from cargo sqlx prepare", file=sys.stderr)
+              print("expected:", sorted(expected), file=sys.stderr)
+              print("actual:", sorted(actual), file=sys.stderr)
+              for name in sorted(set(expected) | set(actual)):
+                  if expected.get(name) != actual.get(name):
+                      print(f"offending file: {name}", file=sys.stderr)
+              raise SystemExit(1)
+          print(f"{len(actual)} query files match")
+          PY
       - name: Compile with offline metadata
         working-directory: crates/midas/tests/fixtures/sqlx-prepare
         env:
@@ -358,3 +387,154 @@ jobs:
           toolchain: stable
           components: clippy
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+  cross-tls:
+    runs-on: ubuntu-latest
+    needs:
+      - check-pass
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: ci/ubuntu-install-packages
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+          target: x86_64-unknown-linux-musl
+      - name: Build musl with vendored OpenSSL
+        run: >-
+          cargo build -p midas --locked --target x86_64-unknown-linux-musl
+          --no-default-features --features postgres,openssl-vendored
+      - name: Build rustls without system OpenSSL
+        run: >-
+          cargo check -p midas --locked
+          --no-default-features --features postgres,tls-rustls
+  postgres-integration:
+    runs-on: ubuntu-latest
+    needs:
+      - check-pass
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      MIDAS_TEST_POSTGRES_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: ci/ubuntu-install-packages
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+      - name: Install sqlx-cli
+        run: >-
+          cargo install sqlx-cli --version 0.9.1 --locked
+          --no-default-features --features postgres,rustls,sqlx-toml
+      - name: Run library integration suites
+        run: >-
+          cargo test -p midas --all-features --quiet
+          --test phase5_introspect --test phase7_hardening
+          -- --ignored --test-threads=1
+      - name: Run engine and container suites
+        run: >-
+          cargo test -p midas --all-features --quiet
+          --test postgres_engine --test container_smoke
+          -- --ignored --test-threads=1
+      - name: Run CLI integration suites
+        run: >-
+          cargo test -p midas-cli --all-features --quiet
+          --test phase5 --test phase7
+          -- --ignored --test-threads=1
+  sqlite-integration:
+    runs-on: ubuntu-latest
+    needs:
+      - check-pass
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: ci/ubuntu-install-packages
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+      - name: Run SQLite integration suites
+        run: >-
+          cargo test -p midas --all-features --quiet
+          --test phase1_sqlite --test phase2_sqlite --test phase4_diff
+          --test sqlite_harness --test phase7_hardening
+  fuzz-smoke:
+    runs-on: ubuntu-latest
+    needs:
+      - check-pass
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
+      - name: Fuzz migration parser for 30 seconds
+        run: cargo fuzz run fuzz_migration_parser -- -max_total_time=30
+      - name: Fuzz DSL parser for 30 seconds
+        run: cargo fuzz run fuzz_dsl_parser -- -max_total_time=30
+      - name: Fuzz type parser for 30 seconds
+        run: cargo fuzz run fuzz_type_parser -- -max_total_time=30
+  container-smoke-binaries:
+    runs-on: ubuntu-latest
+    needs:
+      - check-pass
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build container image
+        run: docker build -f Containerfile -t midas:ci .
+      - name: Check version
+        run: docker run --rm midas:ci --version
+      - name: Check status against SQLite
+        run: docker run --rm midas:ci --database /tmp/ci.db info
+      - name: Build distroless image
+        run: docker build -f Containerfile.distroless -t midas:distroless .
+      - name: Check distroless version
+        run: docker run --rm --entrypoint /app/midas midas:distroless --version
+      - name: Check distroless SQLite status
+        run: docker run --rm --entrypoint /app/midas midas:distroless --database /tmp/ci.db info
+  deb-smoke:
+    runs-on: ubuntu-latest
+    needs:
+      - check-pass
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: ci/ubuntu-install-packages
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+      - name: Install cargo-deb
+        run: cargo install cargo-deb --locked
+      - name: Build release binary
+        run: cargo build --release -p midas-cli
+      - name: Build deb package
+        run: cargo deb -p midas-cli --no-build
+      - name: Install and run the deb in a container
+        run: |
+          docker run --rm -v "$PWD/target/debian:/debs:ro" ubuntu:24.04 bash -c \
+            "apt-get update >/dev/null && apt-get install -y /debs/*.deb >/dev/null && midas --version"
+  install-script-smoke:
+    runs-on: ubuntu-latest
+    needs:
+      - check-pass
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run install.sh help in a container
+        run: |
+          docker run --rm -v "$PWD:/src:ro" alpine:3.20 sh -c \
+            "apk add --no-cache curl grep tar >/dev/null && sh /src/install.sh --help"

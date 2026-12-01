@@ -1,0 +1,35 @@
+[package]
+name = "midas-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+midas = { path = "../crates/midas", default-features = false }
+
+[[bin]]
+name = "fuzz_migration_parser"
+path = "fuzz_targets/fuzz_migration_parser.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_dsl_parser"
+path = "fuzz_targets/fuzz_dsl_parser.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_type_parser"
+path = "fuzz_targets/fuzz_type_parser.rs"
+test = false
+doc = false
+bench = false

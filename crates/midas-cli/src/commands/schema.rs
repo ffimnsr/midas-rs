@@ -50,7 +50,7 @@ pub fn register(app: Command) -> Command {
               .long("dialect")
               .value_name("dialect")
               .help("Target SQL dialect")
-              .value_parser(["postgres"])
+              .value_parser(["postgres", "sqlite", "mysql"])
               .default_value("postgres")
               .num_args(1),
           ),
@@ -153,12 +153,11 @@ fn validate(matches: &ArgMatches) -> Result<()> {
 fn sql(matches: &ArgMatches) -> Result<()> {
   let path = Path::new(matches.get_one::<String>("path").expect("path"));
   let dialect = matches.get_one::<String>("dialect").expect("dialect");
-  anyhow::ensure!(dialect == "postgres", "unsupported dialect `{dialect}`");
   let loaded = schema::load(path)?;
   for warning in &loaded.diagnostics.warnings {
     eprintln!("warning: {warning}");
   }
-  let sql = schema::create_sql(&loaded.ir)?;
+  let sql = schema::create_sql_for(dialect, &loaded.ir)?;
   write_or_print(matches.get_one::<String>("output"), &sql)
 }
 

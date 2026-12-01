@@ -1,0 +1,16 @@
+version = 1
+
+[[table]]
+schema = "public"
+name = "users"
+
+[[table.column]]
+name = "id"
+type = "bigint"
+nullable = false
+primary_key = true
+
+[[table.column]]
+name = "name"
+type = "text"
+nullable = false

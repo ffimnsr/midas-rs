@@ -14,9 +14,13 @@ readme = "../../README.md"
 default-run = "midas"
 
 [features]
-default = ["cli", "postgres", "sqlite"]
+default = ["cli", "postgres", "sqlite", "codegen-uuid", "codegen-chrono", "codegen-json", "codegen-decimal"]
 # Marker feature used by `required-features`; any driver enables it.
 cli = []
+codegen-uuid = ["midas/codegen-uuid"]
+codegen-chrono = ["midas/codegen-chrono"]
+codegen-json = ["midas/codegen-json"]
+codegen-decimal = ["midas/codegen-decimal"]
 postgres = ["cli", "midas/postgres"]
 sqlite = ["cli", "midas/sqlite"]
 macros = ["midas/macros"]
@@ -49,6 +53,7 @@ tracing-subscriber.workspace = true
 [dev-dependencies]
 assert_cmd.workspace = true
 assert_fs.workspace = true
+postgres.workspace = true
 predicates.workspace = true
 snapbox.workspace = true
 toml.workspace = true

@@ -14,7 +14,7 @@ async fn main() -> Result<(), sqlx::Error> {
   let url = std::env::var("DATABASE_URL").expect("DATABASE_URL");
   let pool = PgPool::connect(&url).await?;
 
-  let count: i64 = sqlx::query_scalar!("select count(*) from users")
+  let count: Option<i64> = sqlx::query_scalar!("select count(*) from users")
     .fetch_one(&pool)
     .await?;
   let users = sqlx::query_as!(User, "select id, name from users order by id")
@@ -25,7 +25,7 @@ async fn main() -> Result<(), sqlx::Error> {
     .await?;
 
   println!(
-    "count={count} users={} inserted={:?}",
+    "count={count:?} users={} inserted={:?}",
     users.len(),
     inserted.id
   );

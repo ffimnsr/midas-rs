@@ -69,16 +69,34 @@ db        Database lifecycle commands
 doctor    Diagnose database and migration state
 down      Revert every applied migration
 export    Export migrations for another migration tool
+generate  Generate Rust types and SQLx derives from the schema DSL
 import    Import migrations from another migration tool
 info      Show applied, pending, and dirty migrations
 init      Set up a midas project
 list      List migration files without a database
+prepare   Generate offline SQLx metadata from the schema DSL
 redo      Revert and re-apply the last migration
 repair    Recompute checksums for applied migrations
 reset     Drop metadata and replay every migration
 resolve   Resolve a dirty migration
 revert    Revert applied migrations
 run       Apply pending migrations
+schema    Validate, format, and emit the schema DSL
+```
+
+### Schema DSL, codegen, and offline SQLx
+
+```shell
+# Validate and emit create-from-empty SQL
+midas schema validate schema.toml
+midas schema sql schema.toml --dialect postgres
+
+# Generate SQLx `FromRow` models from the resolved schema
+midas generate --sqlx --schema schema.toml --out src
+
+# Write `.sqlx` metadata without a live database
+midas prepare --schema schema.toml --path .
+midas prepare --check --schema schema.toml --path .
 ```
 
 ### SQLx interoperability

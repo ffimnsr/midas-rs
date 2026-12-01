@@ -136,6 +136,7 @@ fn migration_commands() -> Vec<Command> {
     Command::new("repair").about("Recompute checksums for applied migrations"),
     Command::new("resolve")
       .about("Resolve a dirty migration")
+      .disable_version_flag(true)
       .arg(
         Arg::new("applied")
           .long("applied")
@@ -149,7 +150,7 @@ fn migration_commands() -> Vec<Command> {
           .action(clap::ArgAction::SetTrue),
       )
       .arg(
-        Arg::new("version")
+        Arg::new("migration_version")
           .long("version")
           .value_name("version")
           .help("Version to resolve (defaults to the lowest dirty version)")
@@ -527,7 +528,7 @@ fn resolve(matches: &ArgMatches, context: &Context) -> Result<()> {
   if applied == rolled_back {
     anyhow::bail!("pass exactly one of --applied or --rolled-back");
   }
-  let version = matches.get_one::<i64>("version").copied();
+  let version = matches.get_one::<i64>("migration_version").copied();
   if applied {
     with_migrator(context, false, |migrator| migrator.resolve_applied(version)).map(drop)
   } else {
