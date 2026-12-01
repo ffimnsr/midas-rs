@@ -7,6 +7,7 @@ pub mod expr;
 pub mod format;
 pub mod introspect;
 pub mod ir;
+pub mod midas;
 pub mod naming;
 pub mod parse;
 pub mod plan;
@@ -27,7 +28,7 @@ use crate::{
 /// A loaded and validated schema.
 #[derive(Debug, Clone)]
 pub struct LoadedSchema {
-  /// Parsed TOML AST.
+  /// Parsed schema AST (TOML or `schema.midas`).
   pub ast: ast::File,
   /// Resolved IR.
   pub ir: ir::Schema,
@@ -49,11 +50,18 @@ pub fn load_ir(path: &Path) -> Result<ir::Schema> {
 }
 
 /// Parse a file or directory.
+///
+/// Files are parsed by extension: `.midas` uses the `schema.midas` front-end,
+/// everything else is treated as TOML. Directories merge `*.toml` files only.
 pub fn parse_path(path: &Path) -> Result<ast::File> {
   if path.is_dir() {
     parse::parse_dir(path)
   } else if path.is_file() {
-    parse::parse_file(path)
+    if path.extension().and_then(|extension| extension.to_str()) == Some("midas") {
+      Ok(midas::parse_file(path)?.ast)
+    } else {
+      parse::parse_file(path)
+    }
   } else {
     Err(Error::Schema(format!(
       "schema path `{}` does not exist",

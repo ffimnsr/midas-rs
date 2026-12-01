@@ -77,6 +77,43 @@ jobs:
             target/debug/midas schema format --check "$file"
           done
           target/debug/midas schema validate crates/midas-schema/tests/fixtures/dsl/v1/directory
+  midas-parity:
+    runs-on: ubuntu-latest
+    needs:
+      - check-pass
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: ci/ubuntu-install-packages
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+      - name: Run parity tests
+        run: cargo test -p midas-schema --test phase9_parity --locked --quiet
+      - name: Run schema.midas CLI tests
+        run: cargo test -p midas-cli --test phase9 --locked --quiet
+      - name: Build midas
+        run: cargo build -p midas-cli --locked --quiet
+      - name: Validate and format-check schema.midas examples
+        run: |
+          set -eu
+          for file in schemas/*.midas contrib/todo-app/schema.midas crates/midas-schema/tests/fixtures/parity/v1/*.midas; do
+            target/debug/midas schema validate "$file"
+            target/debug/midas schema format --check "$file"
+          done
+          cmp schemas/full.midas crates/midas-schema/tests/fixtures/parity/v1/full.midas
+          cmp schemas/todo-app.midas contrib/todo-app/schema.midas
+      - name: Check TOML and MIDAS examples agree
+        run: |
+          set -eu
+          for pair in full kitchen-sink minimal; do
+            target/debug/midas schema sql "crates/midas-schema/tests/fixtures/parity/v1/$pair.toml" \
+              --output "$RUNNER_TEMP/$pair.toml.sql"
+            target/debug/midas schema sql "crates/midas-schema/tests/fixtures/parity/v1/$pair.midas" \
+              --output "$RUNNER_TEMP/$pair.midas.sql"
+            cmp "$RUNNER_TEMP/$pair.toml.sql" "$RUNNER_TEMP/$pair.midas.sql"
+          done
   feature-matrix:
     runs-on: ubuntu-latest
     needs:
@@ -568,6 +605,8 @@ jobs:
         run: cargo fuzz run fuzz_dsl_parser -- -max_total_time=30
       - name: Fuzz type parser for 30 seconds
         run: cargo fuzz run fuzz_type_parser -- -max_total_time=30
+      - name: Fuzz schema.midas parser for 30 seconds
+        run: cargo fuzz run fuzz_midas_parser -- -max_total_time=30
   container-smoke-binaries:
     runs-on: ubuntu-latest
     needs:

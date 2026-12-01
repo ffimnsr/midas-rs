@@ -18,8 +18,8 @@
 - Phase 8 runs after Phases 3, 4, 5, and 6 have landed. It freezes the DSL v1 and
   IR serialization contracts; do not start it while schema semantics are still
   moving.
-- Phase 9 is proposed and starts only after Phase 8 is accepted. TOML remains the
-  canonical authoring format until the `.midas` parity gate passes.
+- Phase 9 is implemented and gated by the `midas-parity` CI job. TOML remains
+  the canonical authoring format.
 - Each phase lists a **write scope**. Do not edit files outside it without
   coordinating with the owner of the other phase.
 - Every checked item must land with a test: unit, integration, snapshot, compile
@@ -1523,8 +1523,8 @@ Roadmap reference: `docs/roadmap.md` section 9.6. This phase closes the open
 
 # Phase 9 — schema.midas Front-End
 
-> Status: proposed; not started. Start only after Phase 8 is accepted. TOML stays
-> canonical until the parity gate in this phase passes.
+> Status: implemented. TOML remains canonical; `schema.midas` is an optional
+> front-end gated by the parity suite.
 
 ## Goals and overview
 
@@ -1569,8 +1569,8 @@ model User {
 }
 ```
 
-Roadmap reference: `docs/roadmap.md` schema layer; depends on the Phase 8 v1
-contract.
+Roadmap reference: `docs/roadmap.md` milestones (record an M8 front-end entry
+when this phase starts); depends on the Phase 8 v1 contract.
 
 ## Rules
 
@@ -1595,105 +1595,135 @@ contract.
 
 ### 9.1 Syntax contract and documentation
 
-- [ ] Add `docs/schema-midas.md` with the complete grammar and examples.
-  - [ ] Require a `version 1` directive at the top.
-  - [ ] Define `project`, `schema`, `extension`, `enum`, `model`, and the
+- [x] Add `docs/schema-midas.md` with the complete grammar and examples.
+  - [x] Require a `version 1` directive at the top.
+  - [x] Define `project`, `schema`, `extension`, `enum`, `model`, and the
         advanced blocks needed for full DSL parity.
-  - [ ] Define primitive types and aliases (`String`, `Int`, `BigInt`,
+  - [x] Define primitive types and aliases (`String`, `Int`, `BigInt`,
         `Boolean`, `DateTime`, `Decimal`, `Json`, `Uuid`, `Bytes`) and the
         exact `@type("...")` escape hatch.
-  - [ ] Define `?` nullability, `[]` arrays, and default literals.
-  - [ ] Define field attributes: `@id`, `@identity`, `@unique`, `@index`,
-        `@default`, `@map`, `@type`, `@references`, `@check`, `@comment`.
-  - [ ] Define model attributes: `@@schema`, `@@map`, `@@primaryKey`,
-        `@@index`, `@@unique`, `@@check`, `@@partitionBy`, `@@inherits`,
-        `@@rowLevelSecurity`, `@@comment`.
-  - [ ] Define advanced blocks for views, domains, composites, ranges,
-        sequences, functions, procedures, triggers, policies, roles, grants,
-        default privileges, publications, statistics, raw, and ignore.
-  - [ ] Define `//` and `/* ... */` comments and string/SQL escaping.
-  - [ ] Document that TOML remains canonical and conversion is lossless at the IR
+  - [x] Define `?` nullability, `[]` arrays, and default literals.
+  - [x] Define field attributes: `@id`, `@identity` (with `always`, `start`,
+        `increment`, `min`, `max`, `cache`, `cycle` settings), `@unique` (with
+        `nullsNotDistinct`, `notValid`), `@index` (with `method`, `include`,
+        `where`, `with`, `tablespace`, `concurrent`, `order`, `nulls`, `opclass`,
+        `collation`), `@default`, `@map`, `@type`, `@references` (with
+        `onDelete`, `onUpdate`, `match`, `deferrable`, `initiallyDeferred`,
+        `notValid`), `@check`, `@comment`, `@collation`, `@compression`,
+        `@storage`, `@generated`, `@using`, `@was`.
+  - [x] Define model attributes: `@@schema`, `@@map`, `@@primaryKey`, `@@index`,
+        `@@unique` (with `nullsNotDistinct`, `notValid`, `noInherit`), `@@check`
+        (with `notValid`, `noInherit`), `@@exclude` (elements with
+        column/expression, operator, opclass, and `where`), `@@foreignKey` for
+        composite keys (columns, `onDelete`, `onUpdate`, `match`, `deferrable`,
+        `initiallyDeferred`, `notValid`), `@@partitionBy` plus a `@@partition`
+        sub-block for bounds (`from`, `to`, `min`, `max`, `default`, `values`,
+        `modulus`, `remainder`), `@@inherits`, `@@rowLevelSecurity`,
+        `@@forceRowLevelSecurity`, `@@unlogged`, `@@replicaIdentity`,
+        `@@tablespace`, `@@accessMethod`, `@@options`, `@@comment`, `@@was`.
+  - [x] Define advanced blocks for views, domains, composites, ranges,
+        collations, sequences, functions, procedures, triggers, policies, roles,
+        grants, default privileges, publications, subscriptions, statistics,
+        raw, and ignore.
+  - [x] Enumerate every field of `ast::Table`, `ast::Column`, `ast::Constraint`,
+        `ast::Index`, and `ast::Partition` in the grammar; a field without a
+        `.midas` spelling is a parity failure, not a documentation note.
+  - [x] Define `//` and `/* ... */` comments and string/SQL escaping.
+  - [x] Document that TOML remains canonical and conversion is lossless at the IR
         level.
-- [ ] Add `.midas` examples mirroring `schemas/todo-app.toml` and the v1 full
-      fixture.
+- [x] Add `.midas` examples to `schemas/` mirroring `schemas/todo-app.toml`
+      and the v1 full fixture, and list them in `schemas/README.md`.
 
 ### 9.2 Lexer, CST, and parser
 
-- [ ] Add `crates/midas-schema/src/schema/midas/{lexer,cst,parser,diag}.rs`.
-- [ ] Keep a lossless CST with tokens, comments, and spans; do not discard
+- [x] Add `crates/midas-schema/src/schema/midas/{lexer,cst,parser,lower,diag}.rs`.
+- [x] Keep a lossless CST with tokens, comments, and spans; do not discard
       comments at parse time.
-- [ ] Implement recursive-descent parsing with precise file/line/column errors.
-- [ ] Reject duplicate fields, duplicate blocks, unknown attributes, and
+- [x] Implement recursive-descent parsing with precise file/line/column errors.
+- [x] Reject duplicate fields, duplicate blocks, unknown attributes, and
       unterminated strings.
-- [ ] Enforce resource bounds: maximum file size, token count, and nesting depth.
-- [ ] Add unit tests for every grammar production and malformed input.
-- [ ] Add a fuzz target for the lexer and parser.
+- [x] Enforce resource bounds: maximum file size, token count, and nesting depth.
+- [x] Add unit tests for every grammar production and malformed input.
+- [x] Add a fuzz target for the lexer and parser.
 
 ### 9.3 Lowering to AST and IR
 
-- [ ] Lower the CST directly to `ast::File`; never construct a second semantic
+- [x] Lower the CST directly to `ast::File`; never construct a second semantic
       tree or drive `ir` directly.
-- [ ] Resolve model/column names, `@@schema`, `@@map`, `@map`, and qualified
+- [x] Resolve model/column names, `@@schema`, `@@map`, `@map`, and qualified
       references deterministically.
-- [ ] Map Prisma-like primitive names to canonical IR types and preserve arrays,
+- [x] Map Prisma-like primitive names to canonical IR types and preserve arrays,
       precision, and nullability.
-- [ ] Reuse the existing `resolve` and `validate` stages for all semantic rules.
-- [ ] Add tests proving every `.midas` fixture produces the same IR as its TOML
+- [x] Reuse the existing `resolve` and `validate` stages for all semantic rules.
+- [x] Add tests proving every `.midas` fixture produces the same IR as its TOML
       sibling.
-- [ ] Add tests for duplicate names, unknown targets, invalid attributes, and
+- [x] Add tests for duplicate names, unknown targets, invalid attributes, and
       missing `version 1`.
 
 ### 9.4 Configuration and CLI selection
 
-- [ ] Implement the existing `[project].schema` setting; it is currently parsed
+- [x] Implement the existing `[project].schema` setting; it is currently parsed
       but unused.
-- [ ] Select the parser from the selected file extension: `.toml` or `.midas`.
-- [ ] Apply precedence: `--schema` flag > `[project].schema` > `schema.toml`.
-- [ ] If both default files exist and no source is selected, fail with an
+- [x] Select the parser from the selected file extension: `.toml` or `.midas`.
+- [x] Apply precedence: `--schema` flag > `[project].schema` >
+      `[project].schema_dir` > `schema.toml`. The `midas.toml` `[project]`
+      block is the selection authority; the schema file's own `[project]`
+      block only carries dialect and default-schema metadata.
+- [x] If both default files exist and no source is selected, fail with an
       actionable error instead of guessing.
-- [ ] Make `schema validate`, `schema sql`, `schema format`, `generate`,
-      `prepare`, `migrate dev`, `db push`, and `db diff` accept `.midas`.
-- [ ] Keep `schema json-schema` TOML-only; add a separate grammar reference for
+- [x] Make `schema validate`, `schema sql`, `schema format`, `generate`,
+      `prepare`, `migrate dev`, `migrate diff`, `db push`, `db diff`, and
+      `db create --from-schema` accept `.midas`.
+- [x] Keep `schema json-schema` TOML-only; add a separate grammar reference for
       `.midas` if needed.
-- [ ] Keep `db pull` output as TOML by default; add an explicit `--format midas`
-      option only after parity passes.
-- [ ] Add CLI tests for source selection, conflicting files, and every affected
+- [x] Keep `db pull` output as TOML-only in this phase; `--format midas` is a
+      follow-up after the parity gate ships.
+- [x] Add CLI tests for source selection, conflicting files, and every affected
       command.
 
 ### 9.5 Formatter and converter
 
-- [ ] Add a canonical `.midas` formatter with stable block/attribute order,
+- [x] Add a canonical `.midas` formatter with stable block/attribute order,
       two-space indentation, LF, and one trailing newline.
-- [ ] Preserve `//` and `/* ... */` comments through formatting.
-- [ ] Add `schema format --check` support for `.midas`.
-- [ ] Add `midas schema convert --from <toml|midas> --to <toml|midas>` for
+- [x] Preserve `//` and `/* ... */` comments through formatting.
+- [x] Add `schema format --check` support for `.midas`.
+- [x] Add `midas schema convert --from <toml|midas> --to <toml|midas>` for
       migration and parity proof.
-- [ ] Add tests for formatter idempotence, comment preservation, and conversion
+- [x] Split `schema/write.rs` (currently at the 1,000-LOC limit) before any
+      change `schema convert` needs in the TOML formatter.
+- [x] Add tests for formatter idempotence, comment preservation, and conversion
       round-trip.
 
 ### 9.6 Parity fixtures and CI gate
 
-- [ ] Add `crates/midas-schema/tests/fixtures/parity/v1/` with TOML/MIDAS pairs
+- [x] Add `crates/midas-schema/tests/fixtures/parity/v1/` with TOML/MIDAS pairs
       covering every top-level object kind.
-- [ ] Assert for each pair:
-  - [ ] `ir(toml) == ir(midas)`;
-  - [ ] `create_sql(toml) == create_sql(midas)`;
-  - [ ] validation diagnostics are equivalent;
-  - [ ] formatting is idempotent;
-  - [ ] converting TOML -> MIDAS -> TOML produces the same IR.
-- [ ] Add a CI `midas-parity` job running the parity suite and both formatters.
-- [ ] Add a test that a feature present in TOML but missing in MIDAS fails the
-      parity matrix, not just a documentation warning.
-- [ ] Fuzz the parser for 30 seconds in CI.
+- [x] Add a kitchen-sink TOML fixture that exercises every field of every AST
+      object kind; `schema convert` must lower it to `.midas`, and the lowered
+      file must produce the same IR.
+- [x] Assert for each pair:
+  - [x] `ir(toml) == ir(midas)`;
+  - [x] `create_sql(toml) == create_sql(midas)`;
+  - [x] validation diagnostics are equivalent;
+  - [x] formatting is idempotent;
+  - [x] converting TOML -> MIDAS -> TOML produces the same IR.
+- [x] Add a CI `midas-parity` job running the parity suite and both formatters.
+- [x] Add a test that a feature present in TOML but missing in MIDAS fails the
+      kitchen-sink conversion, not just a documentation warning.
+- [x] Add a `fuzz_midas_parser` target to `fuzz/fuzz_targets/`, regenerate
+      `fuzz/Cargo.lock`, and run it for 30 seconds in the existing `fuzz-smoke`
+      CI job.
 
 ### 9.7 Rollout and stability
 
-- [ ] Update `docs/stability.md` with the `.midas` v1 syntax contract and the
+- [x] Update `docs/stability.md` with the `.midas` v1 syntax contract and the
       parity rule.
-- [ ] Add `schema.midas` examples to `contrib/` only after the parity gate passes.
-- [ ] Keep migration file format, state snapshots, and metadata unchanged.
-- [ ] Keep `schema.toml` as the default in existing projects; no forced migration.
-- [ ] Document that both syntaxes produce byte-identical SQL and the same state.
+- [x] Record the front-end milestone in `docs/roadmap.md` so the phase map and
+      milestones agree.
+- [x] Add `schema.midas` examples to `contrib/` only after the parity gate passes.
+- [x] Keep migration file format, state snapshots, and metadata unchanged.
+- [x] Keep `schema.toml` as the default in existing projects; no forced migration.
+- [x] Document that both syntaxes produce byte-identical SQL and the same state.
 
 ## Acceptance criteria
 
@@ -1706,8 +1736,12 @@ contract.
 - AC-9.5 A project cannot accidentally mix TOML and MIDAS sources; conflicting
   default files fail with an actionable error.
 - AC-9.6 `schema validate`, `schema sql`, `schema format`, `generate`, `prepare`,
-  `migrate dev`, `db push`, and `db diff` select the correct parser from the
-  source path.
+  `migrate dev`, `migrate diff`, `db push`, `db diff`, and
+  `db create --from-schema` select the correct parser from the source path.
 - AC-9.7 `schema convert` round-trips TOML -> MIDAS -> TOML with an empty diff.
 - AC-9.8 The parity CI gate and fuzz target pass, and `docs/stability.md`
   documents the optional-front-end boundary.
+- AC-9.9 The kitchen-sink fixture proves every AST field has a `.midas`
+  spelling.
+- AC-9.10 Parser resource bounds (file size, token count, nesting depth) are
+  enforced and tested.

@@ -1,0 +1,16 @@
+version 1
+
+project {
+  dialect = "postgres"
+  default_schema = "public"
+}
+
+schema app
+
+model users {
+  id BigInt @identity
+  email String @unique
+
+  @@schema("app")
+  @@primaryKey(["id"])
+}

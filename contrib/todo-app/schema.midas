@@ -1,0 +1,36 @@
+version 1
+
+enum todo_status {
+  @@schema("public")
+  pending
+  in_progress
+  done
+}
+
+model projects {
+  id BigInt @identity
+  name String @unique
+  created_at DateTime
+
+  @@schema("public")
+  @@comment("Projects group todos")
+  @@primaryKey(["id"])
+}
+
+model todos {
+  id BigInt @identity
+  project_id BigInt @references(table: "projects", column: "id", onDelete: "cascade")
+  title String
+  status String @type("todo_status")
+  priority SmallInt @default(3)
+  tags String[]
+  metadata Json?
+  created_at DateTime
+  updated_at DateTime
+
+  @@schema("public")
+  @@comment("Demo todo items")
+  @@primaryKey(["id"])
+  @@unique(["project_id", "title"], name: "todos_project_title_key")
+  @@index(["project_id", "status"], name: "todos_project_status_idx")
+}

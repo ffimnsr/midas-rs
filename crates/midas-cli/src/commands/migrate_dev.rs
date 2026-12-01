@@ -21,14 +21,15 @@ use midas_schema::schema::{
   state,
 };
 
-use crate::commands::Context;
-
-const DEFAULT_SCHEMA: &str = "schema.toml";
+use crate::commands::{
+  source,
+  Context,
+};
 
 /// Build the `migrate dev` subcommand.
 pub fn dev_command() -> Command {
   Command::new("dev")
-    .about("Diff schema.toml against .midas/state.json and generate a migration")
+    .about("Diff the schema source against .midas/state.json and generate a migration")
     .arg(
       Arg::new("name")
         .long("name")
@@ -41,8 +42,7 @@ pub fn dev_command() -> Command {
       Arg::new("schema")
         .long("schema")
         .value_name("path")
-        .help("Schema file or directory")
-        .default_value(DEFAULT_SCHEMA)
+        .help("Schema file or directory (defaults to the project schema source)")
         .num_args(1),
     )
     .arg(
@@ -122,17 +122,12 @@ pub fn dispatch(name: &str, matches: &ArgMatches, context: &Context) -> Result<(
 }
 
 fn dev(matches: &ArgMatches, context: &Context) -> Result<()> {
-  let schema_path = Path::new(
-    matches
-      .get_one::<String>("schema")
-      .map(String::as_str)
-      .unwrap_or(DEFAULT_SCHEMA),
-  );
+  let schema_path = source::resolve(matches.get_one::<String>("schema").map(String::as_str))?;
   let state_path = matches
     .get_one::<String>("state")
     .map(PathBuf::from)
     .unwrap_or_else(state::default_path);
-  let desired = schema::load_ir(schema_path)?;
+  let desired = schema::load_ir(&schema_path)?;
   let snapshot = state::read_optional(&state_path)?;
   let mut current = snapshot
     .as_ref()
@@ -299,9 +294,9 @@ fn diff(matches: &ArgMatches) -> Result<()> {
 fn load_source(path: &Path) -> Result<ir::Schema> {
   match path.extension().and_then(|extension| extension.to_str()) {
     Some("json") => Ok(state::read(path)?.schema),
-    Some("toml") => Ok(schema::load_ir(path)?),
+    Some("toml") | Some("midas") => Ok(schema::load_ir(path)?),
     _ => anyhow::bail!(
-      "unsupported schema source `{}`; expected .toml or .json",
+      "unsupported schema source `{}`; expected .toml, .midas, or .json",
       path.to_string_lossy()
     ),
   }

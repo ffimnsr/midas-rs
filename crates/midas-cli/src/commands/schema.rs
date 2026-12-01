@@ -1,7 +1,6 @@
 //! Schema DSL commands.
 
 use std::fs;
-use std::path::Path;
 
 use anyhow::{
   Context as _,
@@ -14,7 +13,10 @@ use clap::{
 };
 use midas_schema::schema;
 
-use crate::commands::Context;
+use crate::commands::{
+  source,
+  Context,
+};
 
 /// Register the `schema` command group.
 pub fn register(app: Command) -> Command {
@@ -58,13 +60,43 @@ pub fn register(app: Command) -> Command {
       .subcommand(
         Command::new("format")
           .visible_alias("fmt")
-          .about("Write canonical TOML")
+          .about("Write canonical TOML or schema.midas")
           .arg(path_arg())
           .arg(
             Arg::new("check")
               .long("check")
               .help("Fail when the file is not already canonical")
               .action(clap::ArgAction::SetTrue),
+          ),
+      )
+      .subcommand(
+        Command::new("convert")
+          .about("Convert between TOML and schema.midas")
+          .arg(path_arg())
+          .arg(
+            Arg::new("from")
+              .long("from")
+              .value_name("format")
+              .help("Source format; inferred from the extension when omitted")
+              .value_parser(["toml", "midas"])
+              .num_args(1),
+          )
+          .arg(
+            Arg::new("to")
+              .long("to")
+              .value_name("format")
+              .help("Target format")
+              .value_parser(["toml", "midas"])
+              .required(true)
+              .num_args(1),
+          )
+          .arg(
+            Arg::new("output")
+              .long("output")
+              .short('o')
+              .value_name("file")
+              .help("Write the converted schema to a file instead of stdout")
+              .num_args(1),
           ),
       )
       .subcommand(
@@ -85,8 +117,7 @@ pub fn register(app: Command) -> Command {
 fn path_arg() -> Arg {
   Arg::new("path")
     .value_name("path")
-    .help("Schema file or directory")
-    .default_value("schema.toml")
+    .help("Schema file or directory (defaults to the project schema source)")
     .num_args(1)
 }
 
@@ -104,15 +135,16 @@ pub fn dispatch(name: &str, matches: &ArgMatches, _: &Context) -> Result<()> {
     "validate" => validate(sub),
     "sql" => sql(sub),
     "format" | "fmt" => format(sub),
+    "convert" => convert(sub),
     "json-schema" => json_schema(sub),
     other => anyhow::bail!("unknown schema subcommand `{other}`"),
   }
 }
 
 fn validate(matches: &ArgMatches) -> Result<()> {
-  let path = Path::new(matches.get_one::<String>("path").expect("path"));
+  let path = source::resolve(matches.get_one::<String>("path").map(String::as_str))?;
   let json = matches.get_flag("json");
-  match schema::load(path) {
+  match schema::load(&path) {
     Ok(loaded) => {
       if json {
         let output = serde_json::json!({
@@ -151,9 +183,9 @@ fn validate(matches: &ArgMatches) -> Result<()> {
 }
 
 fn sql(matches: &ArgMatches) -> Result<()> {
-  let path = Path::new(matches.get_one::<String>("path").expect("path"));
+  let path = source::resolve(matches.get_one::<String>("path").map(String::as_str))?;
   let dialect = matches.get_one::<String>("dialect").expect("dialect");
-  let loaded = schema::load(path)?;
+  let loaded = schema::load(&path)?;
   for warning in &loaded.diagnostics.warnings {
     eprintln!("warning: {warning}");
   }
@@ -162,11 +194,15 @@ fn sql(matches: &ArgMatches) -> Result<()> {
 }
 
 fn format(matches: &ArgMatches) -> Result<()> {
-  let path = Path::new(matches.get_one::<String>("path").expect("path"));
+  let path = source::resolve(matches.get_one::<String>("path").map(String::as_str))?;
   anyhow::ensure!(path.is_file(), "`schema format` expects a file");
   let raw =
-    fs::read_to_string(path).with_context(|| format!("failed to read `{}`", path.to_string_lossy()))?;
-  let formatted = schema::format::format_str(&raw)?;
+    fs::read_to_string(&path).with_context(|| format!("failed to read `{}`", path.to_string_lossy()))?;
+  let formatted = if path.extension().and_then(|extension| extension.to_str()) == Some("midas") {
+    schema::midas::format_str(&raw, &path)?
+  } else {
+    schema::format::format_str(&raw)?
+  };
   if matches.get_flag("check") {
     anyhow::ensure!(
       raw == formatted,
@@ -177,6 +213,41 @@ fn format(matches: &ArgMatches) -> Result<()> {
   }
   print!("{formatted}");
   Ok(())
+}
+
+fn convert(matches: &ArgMatches) -> Result<()> {
+  let path = source::resolve(matches.get_one::<String>("path").map(String::as_str))?;
+  anyhow::ensure!(path.is_file(), "`schema convert` expects a file");
+  let from = match matches.get_one::<String>("from").map(String::as_str) {
+    Some(value) => value.to_string(),
+    None => match path.extension().and_then(|extension| extension.to_str()) {
+      Some("midas") => "midas".to_string(),
+      Some("toml") => "toml".to_string(),
+      _ => anyhow::bail!("cannot infer `--from`; pass `--from toml|midas`"),
+    },
+  };
+  let to = matches.get_one::<String>("to").context("--to is required")?;
+  let text = match (from.as_str(), to.as_str()) {
+    ("toml", "midas") => {
+      let ast = schema::parse::parse_file(&path)?;
+      schema::midas::write_ast(&ast, &schema::midas::Comments::default())
+    },
+    ("midas", "midas") => {
+      let raw = fs::read_to_string(&path)?;
+      schema::midas::format_str(&raw, &path)?
+    },
+    ("toml", "toml") => {
+      let raw = fs::read_to_string(&path)?;
+      schema::format::format_str(&raw)?
+    },
+    ("midas", "toml") => {
+      let ast = schema::midas::parse_file(&path)?.ast;
+      let ir = schema::resolve::resolve(ast)?;
+      schema::to_toml(&ir)?
+    },
+    _ => anyhow::bail!("unsupported conversion `{from}` -> `{to}`"),
+  };
+  write_or_print(matches.get_one::<String>("output"), &text)
 }
 
 fn json_schema(matches: &ArgMatches) -> Result<()> {
@@ -242,7 +313,7 @@ mod tests {
       .get_subcommands()
       .map(|command| command.get_name())
       .collect::<Vec<_>>();
-    for expected in ["validate", "sql", "format", "json-schema"] {
+    for expected in ["validate", "sql", "format", "convert", "json-schema"] {
       assert!(names.contains(&expected), "missing `{expected}`");
     }
   }

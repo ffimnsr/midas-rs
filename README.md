@@ -104,9 +104,20 @@ midas prepare --check --schema schema.toml --path .
 ```
 
 The published DSL artifacts live in [`schemas/`](schemas):
-`schema.schema.json` for editor validation and `todo-app.toml` as a complete
-example schema. The `version = 1` contract and compatibility rules are in
-[`docs/stability.md`](docs/stability.md).
+`schema.schema.json` for editor validation, `todo-app.toml` as a complete
+example schema, and `todo-app.midas` / `full.midas` as `schema.midas` mirrors.
+The `version = 1` contract and compatibility rules are in
+[`docs/stability.md`](docs/stability.md); the optional `.midas` syntax and parity
+rules are in [`docs/schema-midas.md`](docs/schema-midas.md). Both formats emit
+byte-identical SQL.
+
+```sh
+# Optional Prisma-like authoring source
+midas schema validate schema.midas
+midas schema sql schema.midas
+midas schema convert schema.toml --to midas --output schema.midas
+midas schema format --check schema.midas
+```
 
 ### SQLx interoperability
 

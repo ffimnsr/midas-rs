@@ -32,7 +32,7 @@ const TOP_ORDER: &[&str] = &[
   "ignore",
 ];
 
-const FIELD_ORDER: &[&str] = &[
+pub(crate) const FIELD_ORDER: &[&str] = &[
   "schema",
   "name",
   "type",

@@ -16,7 +16,10 @@ use midas_schema::{
   schema,
 };
 
-use crate::commands::Context;
+use crate::commands::{
+  source,
+  Context,
+};
 
 /// Register the `prepare` command.
 pub fn register(app: Command) -> Command {
@@ -27,8 +30,7 @@ pub fn register(app: Command) -> Command {
         Arg::new("schema")
           .long("schema")
           .value_name("path")
-          .help("Schema file or directory")
-          .default_value("schema.toml")
+          .help("Schema file or directory (defaults to the project schema source)")
           .num_args(1),
       )
       .arg(
@@ -56,10 +58,10 @@ pub fn owns(name: &str) -> bool {
 /// Dispatch the command.
 pub fn dispatch(name: &str, matches: &ArgMatches, context: &Context) -> Result<()> {
   let _ = name;
-  let schema_path = Path::new(matches.get_one::<String>("schema").expect("schema"));
+  let schema_path = source::resolve(matches.get_one::<String>("schema").map(String::as_str))?;
   let root = Path::new(matches.get_one::<String>("path").expect("path"));
 
-  let loaded = schema::load(schema_path)
+  let loaded = schema::load(&schema_path)
     .with_context(|| format!("failed to load `{}`", schema_path.to_string_lossy()))?;
 
   if matches.get_flag("check") {

@@ -18,7 +18,10 @@ use midas_schema::schema::{
   ir,
 };
 
-use crate::commands::Context;
+use crate::commands::{
+  source,
+  Context,
+};
 
 /// Subcommands owned by the schema module.
 pub fn subcommands() -> Vec<Command> {
@@ -59,8 +62,7 @@ pub fn subcommands() -> Vec<Command> {
       .arg(
         Arg::new("schema")
           .value_name("path")
-          .help("Schema file or directory")
-          .default_value("schema.toml")
+          .help("Schema file or directory (defaults to the project schema source)")
           .num_args(1),
       )
       .arg(
@@ -80,8 +82,7 @@ pub fn subcommands() -> Vec<Command> {
       .arg(
         Arg::new("schema")
           .value_name("path")
-          .help("Schema file or directory")
-          .default_value("schema.toml")
+          .help("Schema file or directory (defaults to the project schema source)")
           .num_args(1),
       )
       .arg(
@@ -158,13 +159,8 @@ fn pull(matches: &ArgMatches, context: &Context) -> Result<()> {
 }
 
 fn push(matches: &ArgMatches, context: &Context) -> Result<()> {
-  let path = Path::new(
-    matches
-      .get_one::<String>("schema")
-      .map(String::as_str)
-      .unwrap_or("schema.toml"),
-  );
-  let desired = schema::load_ir(path)?;
+  let path = source::resolve(matches.get_one::<String>("schema").map(String::as_str))?;
+  let desired = schema::load_ir(&path)?;
   let live = live_schema(context, &desired)?;
   let plan = Plan::try_between(&live, &desired)?;
   if plan.is_empty() {
@@ -186,13 +182,8 @@ fn push(matches: &ArgMatches, context: &Context) -> Result<()> {
 }
 
 fn diff(matches: &ArgMatches, context: &Context) -> Result<()> {
-  let path = Path::new(
-    matches
-      .get_one::<String>("schema")
-      .map(String::as_str)
-      .unwrap_or("schema.toml"),
-  );
-  let desired = schema::load_ir(path)?;
+  let path = source::resolve(matches.get_one::<String>("schema").map(String::as_str))?;
+  let desired = schema::load_ir(&path)?;
   let live = live_schema(context, &desired)?;
   let plan = Plan::try_between(&live, &desired)?;
   if matches.get_flag("script") {

@@ -11,6 +11,7 @@ pub mod migrate;
 pub mod migrate_dev;
 pub mod prepare;
 pub mod schema;
+pub mod source;
 pub mod sqlx;
 
 use anyhow::Result;

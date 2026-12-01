@@ -1,0 +1,323 @@
+version 1
+
+project {
+  schema = "schema.toml"
+  dialect = "postgres"
+  default_schema = "app"
+  schema_dir = "schemas"
+  create_default_schema = true
+}
+
+schema app {
+  authorization = "app_owner"
+  comment = "Kitchen-sink schema"
+}
+
+extension pgcrypto {
+  schema = "app"
+  comment = "Crypto helpers"
+  version = "1.3"
+}
+
+enum kitchen_status {
+  @@schema("app")
+  @@onRemoveValue("recreate")
+  @@comment("Kitchen status")
+  active
+  archived
+}
+
+model kitchen_a {
+  id BigInt @identity(always: true, start: 1, increment: 2, min: 1, max: 1000000, cache: 5, cycle: false)
+  slug String @unique(name: "kitchen_a_slug_key", nullsNotDistinct: true) @default("unset") @comment("Slug")
+  code String @type("app.kitchen_code") @index(name: "kitchen_a_code_idx", unique: true, method: "btree", include: ["slug"], where: "code <> ''")
+  parent_id BigInt? @references(schema: "app", table: "kitchen_a", columns: ["id"], onDelete: "cascade", onUpdate: "restrict", match: "full")
+  score Decimal? @check(name: "kitchen_a_score_check", expr: "score >= 0", noInherit: true, notValid: true)
+  payload Json? @generated(expr: "jsonb_build_object('slug', slug)", stored: true)
+  note String? @collation("app.kitchen_coll") @compression("pglz") @storage("external") @using("note::text")
+  renamed_note String? @was("old_note")
+  multi_check String? @check(["char_length(multi_check) > 0", "multi_check <> 'x'"])
+  simple_check String? @check("simple_check <> ''")
+  primary_hint Boolean? @id(false)
+  unique_off String? @unique(false)
+  index_off String? @index(false)
+
+  @@schema("app")
+  @@comment("Kitchen table")
+  @@primaryKey(["id"])
+  @@rowLevelSecurity(true)
+  @@forceRowLevelSecurity(true)
+  @@unlogged(true)
+  @@replicaIdentity("full")
+  @@tablespace("pg_default")
+  @@accessMethod("heap")
+  @@options({ autovacuum_enabled = false, fillfactor = 70 })
+  @@was("kitchen_a_old")
+}
+
+model kitchen_target {
+  id BigInt @identity
+  room String
+  slot Int
+  owner String
+
+  @@schema("app")
+  @@primaryKey(["id"])
+  @@unique(["room", "slot"], name: "kitchen_target_room_slot_key", nullsNotDistinct: true, notValid: true, noInherit: true)
+  @@check("owner <> ''", name: "kitchen_target_owner_check", notValid: true, noInherit: true)
+  @@foreignKey(["id"], table: "kitchen_target", targetColumns: ["id"], schema: "app", name: "kitchen_target_self_fk", onDelete: "set null", onUpdate: "cascade", match: "full", deferrable: true, initiallyDeferred: true, notValid: true)
+  @@exclude([{ column = "room", operator = "=", opclass = "text_ops" }, { expr = "lower(owner)", operator = "=" }], method: "gist", where: "owner <> ''", name: "kitchen_target_excl", deferrable: true, initiallyDeferred: true, notValid: true)
+  @@index([{ column = "room", order = "desc", nulls = "first", opclass = "text_ops", collation = "app.kitchen_coll" }, { expr = "lower(owner)" }], name: "kitchen_target_full_idx", method: "btree", unique: true, include: ["owner"], where: "owner <> ''", with: { fillfactor = 70 }, tablespace: "pg_default", concurrent: true, nullsNotDistinct: true)
+}
+
+model kitchen_parts {
+  id BigInt
+  created_at DateTime
+
+  @@schema("app")
+  @@partitionBy("range", ["id"])
+  @@partition("kitchen_parts_2024", from: "2024-01-01", to: "2025-01-01")
+  @@partition("kitchen_parts_2025", from: "2025-01-01", to: "2026-01-01")
+}
+
+model kitchen_list {
+  id Int
+
+  @@schema("app")
+  @@partitionBy("list", ["id"])
+  @@partition("kitchen_list_small", values: [1, 2, 3])
+  @@partition("kitchen_list_default", default: true)
+}
+
+model kitchen_hash {
+  id Int
+
+  @@schema("app")
+  @@partitionBy("hash", ["id"])
+  @@partition("kitchen_hash_0", modulus: 4, remainder: 0)
+  @@partition("kitchen_hash_1", modulus: 4, remainder: 1)
+}
+
+model kitchen_inherit {
+  id BigInt
+  slug String
+
+  @@schema("app")
+  @@inherits(["app.kitchen_a"])
+  @@was("kitchen_inherit_old")
+}
+
+domain kitchen_code {
+  schema = "app"
+  type = "text"
+  comment = "Kitchen code"
+  default = expr("'unset'")
+  collation = "app.kitchen_coll"
+  constraint = [
+    { name = "kitchen_code_format", expr = "value <> ''" },
+  ]
+  not_null = true
+}
+
+composite kitchen_pair {
+  schema = "app"
+  comment = "Kitchen pair"
+  field = [
+    { name = "left_value", type = "text", comment = "Left side", collation = "app.kitchen_coll" },
+    { name = "right_value", type = "text" },
+  ]
+}
+
+range kitchen_range {
+  schema = "app"
+  comment = "Kitchen range"
+  collation = "app.kitchen_coll"
+  subtype = "numeric"
+  subtype_opclass = "numeric_ops"
+  canonical = "app.kitchen_range_canonical"
+  subtype_diff = "app.kitchen_range_diff"
+  multirange_type_name = "app.kitchen_multirange"
+}
+
+collation kitchen_coll {
+  schema = "app"
+  comment = "Kitchen collation"
+  locale = "en-US-x-icu"
+  provider = "icu"
+  deterministic = false
+}
+
+sequence kitchen_seq {
+  schema = "app"
+  comment = "Kitchen sequence"
+  start = 10
+  increment = 2
+  min = 0
+  max = 100000
+  cache = 10
+  cycle = true
+  owned_by = { schema = "app", column = "id", table = "kitchen_a" }
+}
+
+view kitchen_view {
+  schema = "app"
+  comment = "Kitchen view"
+  definition = "select id from app.kitchen_a"
+  options = { security_barrier = false }
+  check_option = "local"
+}
+
+view kitchen_materialized {
+  schema = "app"
+  comment = "Kitchen materialized view"
+  materialized = true
+  definition = "select id, slug from app.kitchen_a"
+  with_data = false
+  index = [
+    {
+      name = "kitchen_materialized_slug_idx",
+      unique = false,
+      columns = [
+        { column = "slug" },
+      ],
+      concurrent = true,
+    },
+  ]
+}
+
+function kitchen_fn {
+  schema = "app"
+  comment = "Kitchen function"
+  args = [
+    { name = "input_value", type = "text", default = "seed", mode = "in" },
+  ]
+  returns = "text"
+  language = "sql"
+  body = "select $1::text"
+  volatility = "immutable"
+  security = "invoker"
+  strict = true
+  leakproof = true
+  parallel = "safe"
+  cost = 10.5
+  rows = 1.0
+  set = ["search_path = app, public"]
+}
+
+procedure kitchen_proc {
+  schema = "app"
+  comment = "Kitchen procedure"
+  args = [
+    { name = "flag", type = "boolean", mode = "inout" },
+  ]
+  language = "plpgsql"
+  body = "begin perform 1; end"
+  security = "definer"
+  strict = false
+  leakproof = false
+  parallel = "unsafe"
+  cost = 1.5
+  set = ["search_path = app"]
+}
+
+trigger kitchen_trigger {
+  schema = "app"
+  comment = "Kitchen trigger"
+  constraint = { deferrable = true, initially_deferred = true }
+  table = "kitchen_a"
+  timing = "after"
+  events = ["insert", "update"]
+  for_each = "row"
+  when = "new.slug <> ''"
+  execute = {
+    args = ["slug"],
+    function = "app.kitchen_fn",
+  }
+  referencing = { new_table = "new_rows", old_table = "old_rows" }
+}
+
+policy kitchen_policy {
+  schema = "app"
+  comment = "Kitchen policy"
+  using = "true"
+  table = "kitchen_a"
+  command = "all"
+  permissive = false
+  roles = ["public"]
+  with_check = "true"
+}
+
+role kitchen_reader {
+  comment = "Kitchen reader"
+  login = true
+  inherit = false
+  superuser = false
+  createdb = false
+  createrole = false
+  replication = false
+  connection_limit = 5
+  password = "secret"
+  member_of = ["kitchen_writer"]
+}
+
+role kitchen_writer {
+  password = { env = "KITCHEN_WRITER_PASSWORD" }
+}
+
+grant {
+  columns = ["slug", "code"]
+  to = ["kitchen_reader"]
+  on = "table app.kitchen_a"
+  privileges = ["select", "update"]
+}
+
+grant {
+  to = ["kitchen_reader"]
+  on = "schema app"
+  privileges = ["usage"]
+}
+
+default_privilege {
+  to = ["kitchen_reader"]
+  privileges = ["select"]
+  in_schema = "app"
+  on_type = "tables"
+}
+
+publication kitchen_publication {
+  all_tables = false
+  tables = ["app.kitchen_a"]
+  publish = ["insert", "update"]
+  publish_via_partition_root = true
+}
+
+subscription kitchen_subscription {
+  connection = { env = "KITCHEN_REPLICA_URL" }
+  publications = ["kitchen_publication"]
+  enabled = true
+}
+
+statistics kitchen_stats {
+  schema = "app"
+  comment = "Kitchen statistics"
+  columns = ["slug", "code"]
+  table = "kitchen_a"
+  kinds = ["dependencies", "mcv"]
+}
+
+raw kitchen_raw {
+  up = """select 1;
+select 2;
+"""
+  down = """select 3;
+"""
+  transaction = false
+  order = 50
+  dialects = ["postgres"]
+}
+
+ignore "kitchen_ignored_*" {
+  schema = "app"
+  object = "table"
+  reason = "owned by another tool"
+}

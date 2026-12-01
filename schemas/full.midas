@@ -1,0 +1,296 @@
+version 1
+
+project {
+  dialect = "postgres"
+  default_schema = "public"
+}
+
+schema app
+
+extension pgcrypto
+
+extension moddatetime
+
+enum job_status {
+  @@schema("app")
+  draft
+  published
+  closed
+  archived
+}
+
+enum salary_timeframe {
+  @@schema("app")
+  hourly
+  daily
+  weekly
+  semi_monthly
+  monthly
+  quarterly
+  annually
+}
+
+model users {
+  id BigInt @identity(start: 10000)
+  public_id String @type("varchar(90)") @unique
+  zitadel_id Uuid @unique
+  created_at DateTime @default(expr("current_timestamp"))
+  updated_at DateTime @default(expr("current_timestamp"))
+
+  @@schema("app")
+  @@comment("Application users")
+  @@primaryKey(["id"])
+  @@check("char_length(public_id) >= 3", name: "users_public_id_length")
+  @@rowLevelSecurity(true)
+}
+
+model organizations {
+  id BigInt @identity
+  owner_id BigInt @references(schema: "app", table: "users", onDelete: "cascade")
+  name String
+
+  @@schema("app")
+  @@primaryKey(["id"])
+  @@rowLevelSecurity(true)
+}
+
+model organization_members {
+  organization_id BigInt @references(schema: "app", table: "organizations", onDelete: "cascade")
+  user_id BigInt @references(schema: "app", table: "users", onDelete: "cascade")
+  role String @default("member")
+
+  @@schema("app")
+  @@primaryKey(["organization_id", "user_id"])
+}
+
+model jobs {
+  id String @type("varchar(24)")
+  organization_id BigInt? @references(schema: "app", table: "organizations", onDelete: "cascade")
+  title String @type("varchar(300)")
+  description String
+  status String @type("app.job_status") @default("draft")
+  salary String? @type("app.salary_detail") @default(expr("row('5', '10', 'USD', 'hourly')::app.salary_detail"))
+  created_at DateTime @default(expr("current_timestamp"))
+  fts String? @type("tsvector") @generated(expr: "to_tsvector('english', description || ' ' || title)", stored: true)
+
+  @@schema("app")
+  @@primaryKey(["id"])
+  @@index(["fts"], name: "jobs_fts_idx", method: "gin")
+  @@index([{ column = "organization_id" }, { column = "created_at", order = "desc" }], name: "jobs_active_idx", where: "status = 'published'")
+  @@rowLevelSecurity(true)
+}
+
+model contacts {
+  id BigInt @identity
+  email String @type("app.email") @unique
+  price String? @type("app.price_range")
+  note String? @index @check("char_length(note) < 500")
+
+  @@schema("app")
+  @@primaryKey(["id"])
+}
+
+domain email {
+  schema = "app"
+  type = "text"
+  constraint = [
+    { name = "app_email_format", expr = "value ~ '^[^@[:space:]]+@[^@[:space:]]+$'" },
+  ]
+  not_null = true
+}
+
+composite salary_detail {
+  schema = "app"
+  field = [
+    { name = "upper_limit", type = "text" },
+    { name = "lower_limit", type = "text" },
+    { name = "currency", type = "varchar(10)" },
+    { name = "timeframe", type = "app.salary_timeframe" },
+  ]
+}
+
+range price_range {
+  schema = "app"
+  subtype = "numeric"
+  subtype_opclass = "numeric_ops"
+  multirange_type_name = "app.price_multirange"
+}
+
+collation natural {
+  schema = "app"
+  locale = "en-US-x-icu"
+  provider = "icu"
+  deterministic = true
+}
+
+sequence invoice_seq {
+  schema = "app"
+  start = 1000
+  increment = 1
+  min = 1
+  max = 9223372036854775807
+  cache = 1
+  cycle = false
+}
+
+view active_users {
+  schema = "app"
+  definition = "select id, public_id from app.users where public_id is not null"
+  options = { security_barrier = true, security_invoker = true }
+  check_option = "cascaded"
+}
+
+view user_stats {
+  schema = "app"
+  materialized = true
+  definition = "select owner_id, count(*) as orgs from app.organizations group by owner_id"
+  with_data = true
+  index = [
+    {
+      name = "user_stats_owner_idx",
+      columns = ["owner_id"],
+    },
+  ]
+}
+
+function current_user_id {
+  schema = "app"
+  returns = "bigint"
+  language = "sql"
+  body = "select null::bigint"
+  volatility = "stable"
+}
+
+function is_org_member {
+  schema = "app"
+  args = [
+    { name = "org_id", type = "bigint" },
+  ]
+  returns = "boolean"
+  language = "sql"
+  body = """select exists (
+  select 1
+  from app.organization_members m
+  where m.organization_id = org_id
+    and m.user_id = app.current_user_id()
+)
+"""
+  volatility = "stable"
+  security = "definer"
+}
+
+procedure refresh_org_stats {
+  schema = "app"
+  language = "plpgsql"
+  body = "begin perform 1; end"
+}
+
+trigger users_touch_updated_at {
+  schema = "app"
+  table = "users"
+  timing = "before"
+  events = ["update"]
+  for_each = "row"
+  execute = {
+    args = ["updated_at"],
+    function = "moddatetime",
+  }
+}
+
+policy jobs_are_publicly_readable {
+  schema = "app"
+  using = "true"
+  table = "jobs"
+  command = "select"
+  roles = ["public"]
+}
+
+policy job_owner_can_write {
+  schema = "app"
+  using = "app.is_org_member(organization_id)"
+  table = "jobs"
+  command = "all"
+  roles = ["authenticated"]
+  with_check = "app.is_org_member(organization_id)"
+}
+
+role authenticated {
+  login = false
+  inherit = true
+}
+
+role app_reader {
+  login = false
+  inherit = true
+}
+
+role app_writer {
+  login = false
+  inherit = true
+  member_of = ["app_reader"]
+}
+
+grant {
+  to = ["app_reader", "app_writer"]
+  on = "schema app"
+  privileges = ["usage"]
+}
+
+grant {
+  to = ["app_reader"]
+  on = "table app.jobs"
+  privileges = ["select"]
+}
+
+grant {
+  to = ["app_writer"]
+  on = "table app.jobs"
+  privileges = ["select", "insert", "update", "delete"]
+}
+
+default_privilege {
+  to = ["app_reader"]
+  privileges = ["select"]
+  in_schema = "app"
+  on_type = "tables"
+}
+
+publication app_publication {
+  all_tables = false
+  tables = ["app.users", "app.organizations"]
+  publish = ["insert", "update", "delete"]
+  publish_via_partition_root = false
+}
+
+subscription app_subscription {
+  connection = { env = "REPLICA_DATABASE_URL" }
+  publications = ["app_publication"]
+  enabled = true
+}
+
+statistics users_dependencies {
+  schema = "app"
+  columns = ["public_id", "created_at"]
+  table = "users"
+  kinds = ["dependencies", "ndistinct"]
+}
+
+raw pgrest_reload {
+  up = """create or replace function pgrst_ddl_watch() returns event_trigger
+language plpgsql as $$ begin end; $$;
+
+create event trigger pgrst_ddl_watch
+  on ddl_command_end
+  execute procedure pgrst_ddl_watch();
+"""
+  down = """drop event trigger if exists pgrst_ddl_watch;
+"""
+  transaction = false
+  dialects = ["postgres"]
+}
+
+ignore "_legacy_*" {
+  schema = "app"
+  object = "table"
+  reason = "owned by another tool"
+}

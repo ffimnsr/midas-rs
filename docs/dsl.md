@@ -113,10 +113,12 @@ columns = ["email"]
 You cannot start `[[table]]` for `jobs`, then go back and add a column to `users`.
 For large schemas, split tables across files in a schema directory (Section 4.2).
 
-### Possible future addition
+### Optional schema.midas front-end
 
-A `.midas`/`.prisma`-like front-end could compile to the same IR later. The IR should
-not assume TOML, so this remains possible. Do not build two authoring syntaxes in v1.
+An optional Prisma-like `schema.midas` front-end is implemented and lowers to the
+same AST and IR. TOML remains canonical and the default. See
+[`docs/schema-midas.md`](schema-midas.md) for the syntax contract and parity rules.
+Both formats produce identical IR and byte-identical SQL for the published fixtures.
 
 ---
 

@@ -1,10 +1,7 @@
 //! Rust model generation from the schema DSL.
 
 use std::fs;
-use std::path::{
-  Path,
-  PathBuf,
-};
+use std::path::PathBuf;
 
 use anyhow::{
   Context as _,
@@ -20,7 +17,10 @@ use midas_schema::{
   schema,
 };
 
-use crate::commands::Context;
+use crate::commands::{
+  source,
+  Context,
+};
 
 /// Register the `generate` command.
 pub fn register(app: Command) -> Command {
@@ -37,8 +37,7 @@ pub fn register(app: Command) -> Command {
         Arg::new("schema")
           .long("schema")
           .value_name("path")
-          .help("Schema file or directory")
-          .default_value("schema.toml")
+          .help("Schema file or directory (defaults to the project schema source)")
           .num_args(1),
       )
       .arg(
@@ -63,14 +62,14 @@ pub fn dispatch(name: &str, matches: &ArgMatches, context: &Context) -> Result<(
   if !matches.get_flag("sqlx") {
     anyhow::bail!("`generate` currently supports SQLx models; pass `--sqlx`");
   }
-  let schema_path = Path::new(matches.get_one::<String>("schema").expect("schema"));
+  let schema_path = source::resolve(matches.get_one::<String>("schema").map(String::as_str))?;
   let out = matches.get_one::<String>("out").map(PathBuf::from);
 
   if !context.dry_run && out.is_none() {
     anyhow::bail!("`generate` requires `--out <dir>` unless `--dry-run` is set");
   }
 
-  let loaded = schema::load(schema_path)
+  let loaded = schema::load(&schema_path)
     .with_context(|| format!("failed to load `{}`", schema_path.to_string_lossy()))?;
   for warning in &loaded.diagnostics.warnings {
     eprintln!("warning: {warning}");

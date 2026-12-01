@@ -8,6 +8,8 @@ change. It is the contract behind `version = 1` in `schema.toml`.
 | Surface | Status | Promise |
 | --- | --- | --- |
 | `schema.toml` v1 syntax | Stable | Existing keys keep their meaning. New fields are optional. |
+| `schema.midas` v1 syntax | Stable | Optional front-end; lowers to the same AST and IR as TOML. |
+| TOML/MIDAS parity | Stable | Fixture pairs produce identical IR and byte-identical SQL. |
 | Canonical TOML output | Stable | Deterministic, idempotent, LF, exactly one trailing newline. |
 | JSON Schema (`schemas/schema.schema.json`) | Stable | Carries `$id` and `x-midas-dsl-version`. |
 | `schema validate --json` shape | Stable | `valid`, `warnings`, `objects`, or `valid` + `error`. |
@@ -85,12 +87,32 @@ parse partially.
 
 ## Comments and formatting
 
-The canonical formatter currently handles structure only. `schema format`
-rejects files containing comments instead of silently dropping them. `schema
-validate` still accepts comments because the parser ignores them.
+TOML canonical formatting handles structure only. `schema format` rejects TOML
+files containing comments instead of silently dropping them. `schema validate`
+still accepts TOML comments because the parser ignores them.
 
-If comment preservation is added later, it becomes part of the canonical output
-contract and requires fixtures and snapshots.
+`schema.midas` preserves `//` and `/* ... */` comments through formatting. The
+writer rejects comments inside inline values rather than moving them silently.
+
+Converting `.midas` to TOML drops comments; conversion is promised to be
+lossless at the IR level only.
+
+## schema.midas front-end
+
+`schema.midas` is optional. TOML remains canonical and no project is forced to
+migrate. The v1 syntax contract is [`docs/schema-midas.md`](schema-midas.md).
+
+Enforced by the `midas-parity` CI job:
+
+- every TOML/MIDAS fixture pair resolves to the same IR,
+- both formats emit byte-identical `schema sql` output,
+- validation diagnostics are equivalent,
+- formatting and conversion round-trips are idempotent,
+- a kitchen-sink fixture exercises every AST field,
+- `fuzz_midas_parser` runs for 30 seconds.
+
+A feature that exists in the TOML AST but has no `schema.midas` spelling fails
+the kitchen-sink conversion gate, not just a documentation warning.
 
 ## IR serialization
 

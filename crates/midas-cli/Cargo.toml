@@ -57,6 +57,7 @@ assert_fs.workspace = true
 postgres.workspace = true
 predicates.workspace = true
 snapbox.workspace = true
+tempfile.workspace = true
 toml.workspace = true
 trycmd.workspace = true
 

@@ -455,6 +455,15 @@ tested.
 - Stable public API, docs, performance, security review.
 - Release notes and migration guide from the current CLI-only workflow.
 
+### M8 — schema.midas front-end (M)
+
+- Optional Prisma-like `schema.midas` authoring file lowering to the same AST/IR.
+- Canonical formatter with comment preservation and `schema convert`.
+- TOML/MIDAS parity fixtures, kitchen-sink coverage, and a CI parity gate.
+
+**Exit:** every AST field has a `.midas` spelling; fixture pairs emit
+byte-identical SQL; TOML stays canonical and the default.
+
 ---
 
 ## 6. Concrete file changes

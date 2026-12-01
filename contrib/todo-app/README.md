@@ -19,6 +19,9 @@ the result with SQLx.
   builds without a database.
 - `../../schemas/todo-app.toml` — published copy of this schema, next to the
   generated DSL JSON Schema.
+- `schema.midas` — optional Prisma-like mirror of `schema.toml`. The app still
+  uses TOML by default; use it with `midas schema validate schema.midas` or
+  `--schema schema.midas`. Both formats emit byte-identical SQL.
 
 ## Quick start
 
