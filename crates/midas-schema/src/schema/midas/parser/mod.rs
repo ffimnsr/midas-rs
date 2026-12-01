@@ -147,6 +147,8 @@ pub fn parse_str(raw: &str, path: &Path) -> Result<Parsed> {
     pending: Vec::new(),
     item_trailing: Vec::new(),
     depth: 0,
+    inline_depth: 0,
+    inline_comment: None,
     counters: BTreeMap::new(),
     file: ast::File {
       version: 0,
@@ -170,6 +172,8 @@ struct Parser<'a> {
   pending: Vec<String>,
   item_trailing: Vec<String>,
   depth: usize,
+  inline_depth: usize,
+  inline_comment: Option<(Span, String)>,
   counters: BTreeMap<String, usize>,
   file: ast::File,
 }
@@ -218,7 +222,26 @@ impl Parser<'_> {
           return Err(error(self.path, span, "version", "duplicate `version` directive"));
         }
       }
-      self.parse_top_block()?;
+      if let Err(err) = self.parse_top_block() {
+        if let Some((span, text)) = self.inline_comment.take() {
+          return Err(error(
+            self.path,
+            span,
+            &text,
+            "comments are not supported inside inline values",
+          ));
+        }
+        return Err(err);
+      }
+    }
+
+    if let Some((span, text)) = self.inline_comment.take() {
+      return Err(error(
+        self.path,
+        span,
+        &text,
+        "comments are not supported inside inline values",
+      ));
     }
 
     let leading = std::mem::take(&mut self.pending);
@@ -816,6 +839,14 @@ impl Parser<'_> {
 
   fn advance(&mut self) -> Token {
     let token = self.tokens[self.pos.min(self.tokens.len().saturating_sub(1))].clone();
+    if self.inline_depth > 0
+      && !token.trailing.is_empty()
+      && !(self.inline_depth == 1 && closes_inline(&token.kind))
+      && self.inline_comment.is_none()
+    {
+      let comment = &token.trailing[0];
+      self.inline_comment = Some((comment.span, comment.text.clone()));
+    }
     self
       .pending
       .extend(token.leading.iter().map(|comment| comment.text.clone()));
@@ -826,6 +857,14 @@ impl Parser<'_> {
     token
   }
 
+  fn enter_inline(&mut self) {
+    self.inline_depth += 1;
+  }
+
+  fn leave_inline(&mut self) {
+    self.inline_depth = self.inline_depth.saturating_sub(1);
+  }
+
   fn flush(&mut self, path: &str) {
     for text in self.pending.drain(..) {
       self.comments.push(path, text, false);
@@ -834,4 +873,8 @@ impl Parser<'_> {
       self.comments.push(path, text, true);
     }
   }
+}
+
+fn closes_inline(kind: &TokenKind) -> bool {
+  matches!(kind, TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace)
 }

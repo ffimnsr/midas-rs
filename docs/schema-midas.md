@@ -53,11 +53,13 @@ Commands resolve the schema source with this precedence:
 1. explicit `--schema <path>` (or the positional path argument),
 2. `[project].schema` in `midas.toml`,
 3. `[project].schema_dir` in `midas.toml`,
-4. `schema.toml`.
+4. `schema.toml`, or `schema.midas` when it is the only default file present.
 
 When both `schema.toml` and `schema.midas` exist and no source is selected, the command
 fails with an actionable error instead of guessing. File extension selects the parser:
-`.midas` uses this front-end; everything else is TOML.
+`.midas` uses this front-end; everything else is TOML. The `project` block inside
+`schema.midas` mirrors the TOML AST for parity but never selects the source; selection
+belongs to `midas.toml` or the command line.
 
 `db pull` still writes TOML only. `schema json-schema` describes the TOML AST only.
 
@@ -75,12 +77,20 @@ Generic blocks use `key = value` fields.
 | Bare identifier | `draft` (same as `"draft"`) |
 | Array | `["a", "b"]`, `[{ name = "x" }]` |
 | Object | `{ table = "users", columns = ["id"] }` |
-| Expression | `expr("now()")`, or `{ expr = "now()" }` |
+| Expression | `now()`, `expr("now()")`, or `{ expr = "now()" }` |
 
 Trailing commas are allowed in arrays and objects.
 
 `expr("...")` marks an explicit SQL expression. Strings stay literal values, matching
 the TOML `default = "x"` versus `default = { expr = "now()" }` distinction.
+
+A bare zero-argument call such as `now()` is sugar for `expr("now()")`. The callee
+must be an unqualified identifier and the argument list must be empty. Calls with
+arguments (even `now(1)`), qualified names, and composite expressions must use
+`expr("...")`. The canonical formatter prints a zero-argument expression back as
+sugar, so both layers of the value grammar agree. Input using `expr("now()")` is
+valid but `schema format --check` reports it as non-canonical until it is normalized
+to `now()`.
 
 SQL expressions follow the TOML rules: no semicolons in `default`, `check`, `using`,
 `when`, `with_check`, `where`, or `generated`. Function bodies and `[[raw]]` blocks may
@@ -155,7 +165,7 @@ Field attributes:
 | `@index` | optional bool or `name`, `unique`, `method`, `include`, `where` | Index shorthand |
 | `@references` | string shorthand `"table(column)"` or `schema`, `table`, `columns`, `column`, `onDelete`, `onUpdate`, `match` | Foreign key |
 | `@check` | string, array of strings, or `name`, `expr`, `noInherit`, `notValid` | Check constraint |
-| `@default` | value, array, or `expr("...")` | Column default |
+| `@default` | value, array, zero-argument call, or `expr("...")` | Column default |
 | `@map` | string | Physical column name |
 | `@type` | string | Exact SQL type, overrides the primitive mapping |
 | `@generated` | string or `expr`, `stored` | Generated column |

@@ -32,6 +32,8 @@ Inside `version = 1`:
 
 - Adding an optional field is allowed. It must have a serde default and must not
   change the meaning of existing schemas.
+- Adding an alternate spelling is allowed when it lowers to an existing AST node
+  and produces the same IR. The canonical formatter may normalize the spelling.
 - Removing, renaming, or retyping a field is not allowed.
 - Changing a default value, validation rule, canonical key order, or emitted SQL
   meaning requires a `version = 2` decision.

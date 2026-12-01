@@ -123,6 +123,11 @@ model User {
   id BigInt @id // trailing note
   email String @unique
 }
+
+statistics stats {
+  table = \"users\"
+  columns = [\"id\"] // stats trailing
+}
 ";
   let formatted = midas::format_str(raw, Path::new("schema.midas")).expect("format");
   for comment in [
@@ -130,9 +135,14 @@ model User {
     "user model note",
     "identifier note",
     "trailing note",
+    "stats trailing",
   ] {
     assert!(formatted.contains(comment), "missing {comment} in {formatted}");
   }
+  assert!(
+    formatted.contains("columns = [\"id\"] // stats trailing"),
+    "{formatted}"
+  );
   let again = midas::format_str(&formatted, Path::new("schema.midas")).expect("format again");
   assert_eq!(formatted, again);
 }
@@ -481,12 +491,124 @@ fn resource_bounds_are_enforced() {
 }
 
 #[test]
+fn zero_argument_defaults_use_short_form() {
+  let raw = "\
+version 1
+
+model Event {
+  id BigInt @id
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(expr(\"now()\"))
+  label String @default(\"now()\")
+}
+
+domain stamp {
+  type = \"timestamptz\"
+  default = now()
+}
+
+domain stamp_copy {
+  type = \"timestamptz\"
+  default = expr(\"now()\")
+}
+
+domain keyword_call {
+  type = \"text\"
+  default = expr(\"false()\")
+}
+";
+  let parsed = midas::parse_str(raw, Path::new("schema.midas")).expect("parse");
+  let columns = &parsed.ast.table[0].column;
+  assert_eq!(
+    columns[1].default,
+    Some(ast::DefaultValue::Expr(ast::Expr {
+      expr: "now()".to_string()
+    }))
+  );
+  assert_eq!(columns[1].default, columns[2].default);
+  assert_eq!(
+    columns[3].default,
+    Some(ast::DefaultValue::String("now()".to_string()))
+  );
+  assert_eq!(
+    parsed.ast.domain[0].default,
+    Some(ast::DefaultValue::Expr(ast::Expr {
+      expr: "now()".to_string()
+    }))
+  );
+  assert_eq!(parsed.ast.domain[0].default, parsed.ast.domain[1].default);
+
+  let first = midas::format_str(raw, Path::new("schema.midas")).expect("format");
+  assert!(first.contains("createdAt DateTime @default(now())"), "{first}");
+  assert!(first.contains("updatedAt DateTime @default(now())"), "{first}");
+  assert!(first.contains("label String @default(\"now()\")"), "{first}");
+  assert_eq!(first.matches("default = now()").count(), 2, "{first}");
+  assert!(first.contains("default = expr(\"false()\")"), "{first}");
+  let second = midas::format_str(&first, Path::new("schema.midas")).expect("format again");
+  assert_eq!(first, second);
+}
+
+#[test]
+fn function_call_arguments_require_expr_marker() {
+  let raw = "version 1\n\nmodel Event {\n  createdAt DateTime @default(now(1))\n}\n";
+  let message = midas::format_str(raw, Path::new("schema.midas"))
+    .expect_err("arguments must fail")
+    .to_string();
+  assert!(message.contains("no arguments"), "{message}");
+  assert!(message.contains("expr(\"...\")"), "{message}");
+  assert!(message.contains("schema.midas:4:"), "{message}");
+}
+
+#[test]
+fn midas_comments_inside_inline_calls_are_rejected() {
+  let error = midas::parse_str(
+    "version 1\nmodel x {\n  at DateTime @default(now(\n    // nope\n  ))\n}\n",
+    Path::new("schema.midas"),
+  )
+  .expect_err("comment in call");
+  assert!(
+    error.to_string().contains("comments are not supported"),
+    "{error}"
+  );
+
+  let error = midas::parse_str(
+    "version 1\nmodel x {\n  at DateTime @default(now\n    // nope\n  ())\n}\n",
+    Path::new("schema.midas"),
+  )
+  .expect_err("comment before call paren");
+  assert!(
+    error.to_string().contains("comments are not supported"),
+    "{error}"
+  );
+
+  let error = midas::parse_str(
+    "version 1\nmodel x {\n  at DateTime @default(expr(\n    // nope\n    \"now()\"))\n}\n",
+    Path::new("schema.midas"),
+  )
+  .expect_err("comment inside expr");
+  assert!(
+    error.to_string().contains("comments are not supported"),
+    "{error}"
+  );
+}
+
+#[test]
 fn midas_comments_inside_inline_values_are_rejected() {
   let error = midas::parse_str(
     "version 1\ndomain x {\n  type = [\n    // nope\n    \"text\",\n  ]\n}\n",
     Path::new("schema.midas"),
   )
   .expect_err("comment in value");
+  assert!(
+    error.to_string().contains("comments are not supported"),
+    "{error}"
+  );
+
+  let error = midas::parse_str(
+    "version 1\ndomain x {\n  type = [\"text\", // nope\n    \"text\"]\n}\n",
+    Path::new("schema.midas"),
+  )
+  .expect_err("trailing comment in value");
   assert!(
     error.to_string().contains("comments are not supported"),
     "{error}"

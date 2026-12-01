@@ -398,8 +398,35 @@ fn render_default(value: &ast::DefaultValue) -> String {
       let items = values.iter().map(render_default).collect::<Vec<_>>();
       format!("[{}]", items.join(", "))
     },
-    ast::DefaultValue::Expr(expr) => format!("expr({})", render_string(&expr.expr)),
+    ast::DefaultValue::Expr(expr) => render_expr(&expr.expr),
   }
+}
+
+/// Render an expression as bare zero-argument call sugar when possible.
+/// `expr()` itself is excluded because that spelling is the string-form marker.
+fn render_expr(expr: &str) -> String {
+  match zero_arg_function(expr) {
+    Some(name) => format!("{name}()"),
+    None => format!("expr({})", render_string(expr)),
+  }
+}
+
+fn zero_arg_function(expr: &str) -> Option<&str> {
+  let name = expr.strip_suffix("()")?;
+  // These spellings take the boolean/string-marker branches before the call
+  // branch in the parser, so emitting them as sugar would not round-trip.
+  if matches!(name, "expr" | "true" | "false") {
+    return None;
+  }
+  let mut chars = name.chars();
+  let first = chars.next()?;
+  if !(first.is_ascii_alphabetic() || first == '_') {
+    return None;
+  }
+  if !chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_') {
+    return None;
+  }
+  Some(name)
 }
 
 fn model_attrs(table: &ast::Table) -> Vec<String> {
@@ -743,14 +770,22 @@ fn emit_fields(out: &mut Out, comments: &mut Comments, path: &str, entries: &[(S
     let field_path = format!("{path}/field/{key}");
     emit_before(out, comments, &field_path, 2);
     let rendered = render_value(value, 1);
-    let mut lines = rendered.lines();
+    let mut lines = rendered.lines().peekable();
+    let mut trailing_text = trailing(comments, &field_path);
     let first = lines.next().unwrap_or_default();
-    out.line(2, &format!("{} = {first}", object_key(key)), None);
-    for line in lines {
-      out.line(0, line, None);
-    }
-    if let Some(trailing_text) = trailing(comments, &field_path) {
-      out.line(2, &trailing_text, None);
+    let first_trailing = if lines.peek().is_none() {
+      trailing_text.take()
+    } else {
+      None
+    };
+    out.line(2, &format!("{} = {first}", object_key(key)), first_trailing);
+    while let Some(line) = lines.next() {
+      let trailing_text = if lines.peek().is_none() {
+        trailing_text.take()
+      } else {
+        None
+      };
+      out.line(0, line, trailing_text);
     }
   }
 }
@@ -803,7 +838,7 @@ fn render_value(value: &Json, indent: usize) -> String {
       }
       if map.len() == 1 {
         if let Some(Json::String(expr)) = map.get("expr") {
-          return format!("expr({})", render_string(expr));
+          return render_expr(expr);
         }
       }
       let entries = ordered_fields(map.clone());
