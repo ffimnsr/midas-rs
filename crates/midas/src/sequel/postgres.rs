@@ -121,8 +121,8 @@ impl Postgres {
     Self::connect(config, config.require_database_url()?, false)
   }
 
-  /// Borrow the underlying client for introspection.
-  pub(crate) fn client(&mut self) -> &mut Client {
+  /// Borrow the underlying client for introspection and schema tooling.
+  pub fn client(&mut self) -> &mut Client {
     &mut self.client
   }
 

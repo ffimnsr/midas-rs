@@ -15,7 +15,7 @@ use clap::{
   ArgMatches,
   Command,
 };
-use midas::{
+use midas_schema::{
   codegen,
   schema,
 };

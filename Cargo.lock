@@ -1222,15 +1222,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "hashlink"
-version = "0.12.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a596f1b20ed2cc5ecac41a164aaebc7258057060f06c0cf7a2ba3991ee7990fb"
-dependencies = [
- "hashbrown 0.17.1",
-]
-
-[[package]]
 name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1944,29 +1935,18 @@ version = "0.7.6"
 dependencies = [
  "console",
  "crc",
- "heck",
- "hex",
- "indexmap 2.14.2",
  "indicatif",
- "jsonschema",
  "midas-macros",
  "mk_ext_prettytable",
  "native-tls",
  "postgres",
  "postgres-native-tls",
  "postgres_rustls",
- "prettyplease",
- "proc-macro2",
  "rusqlite",
  "rustls",
  "rustls-native-certs",
- "schemars 1.2.3",
  "serde",
- "serde_json",
  "sha2 0.10.9",
- "snapbox",
- "sqlparser",
- "syn 2.0.119",
  "tempfile",
  "testcontainers",
  "testcontainers-modules",
@@ -1988,6 +1968,7 @@ dependencies = [
  "console",
  "dotenvy",
  "midas",
+ "midas-schema",
  "mk_ext_prettytable",
  "postgres",
  "predicates",
@@ -2002,6 +1983,30 @@ dependencies = [
 [[package]]
 name = "midas-macros"
 version = "0.7.6"
+
+[[package]]
+name = "midas-schema"
+version = "0.7.6"
+dependencies = [
+ "heck",
+ "hex",
+ "indexmap 2.14.2",
+ "jsonschema",
+ "midas",
+ "postgres",
+ "prettyplease",
+ "proc-macro2",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "snapbox",
+ "sqlparser",
+ "syn 2.0.119",
+ "tempfile",
+ "toml",
+ "url",
+]
 
 [[package]]
 name = "mime"
@@ -2804,15 +2809,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rsqlite-vfs"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "353b74f9810d5b085b6c42c9d86a5f0fdb795553235cdd48753b32e3809d18a7"
-dependencies = [
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "rusqlite"
 version = "0.41.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2821,10 +2817,8 @@ dependencies = [
  "bitflags",
  "fallible-iterator 0.3.0",
  "fallible-streaming-iterator",
- "hashlink",
  "libsqlite3-sys",
  "smallvec",
- "sqlite-wasm-rs",
 ]
 
 [[package]]
@@ -3293,16 +3287,6 @@ checksum = "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "sqlite-wasm-rs"
-version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "36bd8e29bf08189a005b2df1df99823aa0861cabe9044e5f31ed54ca292ee618"
-dependencies = [
- "cc",
- "rsqlite-vfs",
 ]
 
 [[package]]

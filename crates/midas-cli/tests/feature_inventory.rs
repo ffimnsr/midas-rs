@@ -52,6 +52,25 @@ fn driver_features_propagate_to_the_library() {
 }
 
 #[test]
+fn sqlite_bundled_propagates_to_both_libraries() {
+  let cli = cli_manifest();
+  let features = cli["features"].as_table().expect("feature table");
+  let values = features["sqlite-bundled"]
+    .as_array()
+    .expect("sqlite-bundled entries")
+    .iter()
+    .filter_map(toml::Value::as_str)
+    .collect::<Vec<_>>();
+
+  for expected in ["midas/sqlite-bundled", "midas-schema/sqlite-bundled"] {
+    assert!(
+      values.contains(&expected),
+      "sqlite-bundled must enable `{expected}`"
+    );
+  }
+}
+
+#[test]
 fn mysql_is_removed_from_the_cli_and_workspace() {
   let cli = cli_manifest();
   let features = cli["features"].as_table().expect("feature table");

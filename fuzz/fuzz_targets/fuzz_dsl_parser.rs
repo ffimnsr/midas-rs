@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use libfuzzer_sys::fuzz_target;
-use midas::schema::parse::parse_str;
+use midas_schema::schema::parse::parse_str;
 
 fuzz_target!(|data: &[u8]| {
   if let Ok(text) = std::str::from_utf8(data) {

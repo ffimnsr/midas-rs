@@ -15,20 +15,10 @@ readme = "../../README.md"
 name = "midas"
 
 [features]
-default = [
-  "postgres",
-  "sqlite",
-  "codegen-uuid",
-  "codegen-chrono",
-  "codegen-json",
-  "codegen-decimal",
-]
-codegen-uuid = []
-codegen-chrono = []
-codegen-json = []
-codegen-decimal = []
+default = ["postgres", "sqlite"]
 postgres = ["dep:postgres"]
 sqlite = ["dep:rusqlite"]
+sqlite-bundled = ["sqlite", "rusqlite/bundled"]
 macros = ["dep:midas-macros"]
 tls-native-tls = ["dep:postgres-native-tls", "dep:native-tls"]
 tls-rustls = ["dep:postgres-rustls", "dep:rustls", "dep:rustls-native-certs"]
@@ -37,35 +27,24 @@ openssl-vendored = ["tls-native-tls", "native-tls/vendored"]
 [dependencies]
 console.workspace = true
 crc.workspace = true
-heck.workspace = true
-hex.workspace = true
-indexmap.workspace = true
 indicatif.workspace = true
 midas-macros = { workspace = true, optional = true }
 mk_ext_prettytable.workspace = true
 native-tls = { workspace = true, optional = true }
 postgres = { workspace = true, optional = true }
-prettyplease.workspace = true
-proc-macro2.workspace = true
 postgres-native-tls = { workspace = true, optional = true }
 postgres-rustls = { workspace = true, optional = true }
 rusqlite = { workspace = true, optional = true }
 rustls = { workspace = true, optional = true, features = ["ring", "std", "tls12"] }
 rustls-native-certs = { workspace = true, optional = true }
-schemars.workspace = true
 serde.workspace = true
-serde_json.workspace = true
 sha2.workspace = true
-sqlparser.workspace = true
-syn.workspace = true
 thiserror.workspace = true
 toml.workspace = true
 tracing.workspace = true
 url.workspace = true
 
 [dev-dependencies]
-jsonschema.workspace = true
-snapbox.workspace = true
 tempfile.workspace = true
 testcontainers.workspace = true
 testcontainers-modules.workspace = true

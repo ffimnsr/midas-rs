@@ -3,15 +3,15 @@
 use std::fs;
 use std::path::PathBuf;
 
-use midas::sqlx::offline;
-use midas::{
+use midas_schema::{
   codegen,
+  offline,
   schema,
 };
 
 fn fixture(name: &str) -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-    .join("tests/fixtures")
+    .join("../midas/tests/fixtures")
     .join(name)
 }
 

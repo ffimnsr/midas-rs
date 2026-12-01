@@ -95,8 +95,8 @@ fn create(context: &Context, from_migrations: Option<&String>, from_schema: Opti
   }
 
   if let Some(path) = from_schema {
-    let desired = midas::schema::load_ir(std::path::Path::new(path))?;
-    let sql = midas::schema::create_sql(&desired)?;
+    let desired = midas_schema::schema::load_ir(std::path::Path::new(path))?;
+    let sql = midas_schema::schema::create_sql(&desired)?;
     if !context.dry_run {
       let mut backend = sequel::connect(&context.config)?;
       backend.execute_batch(&sql)?;

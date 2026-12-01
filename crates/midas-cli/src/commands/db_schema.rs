@@ -12,8 +12,8 @@ use clap::{
   ArgMatches,
   Command,
 };
-use midas::schema::plan::Plan;
-use midas::schema::{
+use midas_schema::schema::plan::Plan;
+use midas_schema::schema::{
   self,
   ir,
 };

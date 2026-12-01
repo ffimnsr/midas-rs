@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use midas::schema;
+use midas_schema::schema;
 
 fn fixture(name: &str) -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR"))

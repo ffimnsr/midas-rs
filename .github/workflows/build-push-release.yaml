@@ -21,7 +21,7 @@ jobs:
           toolchain: stable
           components: rustfmt
       - name: Run cargo check tool
-        run: cargo check --verbose
+        run: cargo check --locked --verbose --features sqlite-bundled
   create-release:
     runs-on: ubuntu-latest
     needs:
@@ -179,14 +179,14 @@ jobs:
           echo "target dir is: ${{ env.TARGET_DIR }}"
       - name: Build release binary and dependency crates (native)
         if: matrix.target == ''
-        run: ${{ env.CARGO }} build --verbose --release ${{ env.TARGET_FLAGS }}
+        run: ${{ env.CARGO }} build --verbose --locked --release --features sqlite-bundled ${{ env.TARGET_FLAGS }}
       - name: Build release binary and dependency crates (cross)
         if: matrix.target != 'x86_64-pc-windows-gnu'
-        run: ${{ env.CARGO }} build --verbose --release ${{ env.TARGET_FLAGS }}
+        run: ${{ env.CARGO }} build --verbose --locked --release --features sqlite-bundled ${{ env.TARGET_FLAGS }}
       - name: Build release binary and dependency crates (win-gnu)
         if: matrix.target == 'x86_64-pc-windows-gnu'
         shell: msys2 {0}
-        run: ${{ env.CARGO }} build --verbose --release ${{ env.TARGET_FLAGS }}
+        run: ${{ env.CARGO }} build --verbose --locked --release --features sqlite-bundled ${{ env.TARGET_FLAGS }}
       - name: Strip release binary (linux, macos and macos-arm)
         if: matrix.os == 'macos'
         run: |
@@ -256,16 +256,16 @@ jobs:
           target: ${{ env.TARGET }}
       - name: Install cargo-deb
         shell: bash
-        run: cargo install cargo-deb
+        run: cargo install cargo-deb --locked
       - name: Show command used for Cargo
         run: |
           echo "cargo command is: ${{ env.CARGO }}"
           echo "target flag is: ${{ env.TARGET_FLAGS }}"
           echo "target dir is: ${{ env.TARGET_DIR }}"
       - name: Build release binary
-        run: ${{ env.CARGO }} build --verbose --release --target ${{ env.TARGET }} ${{ env.TARGET_FLAGS }}
+        run: ${{ env.CARGO }} build --verbose --locked --release --features sqlite-bundled --target ${{ env.TARGET }} ${{ env.TARGET_FLAGS }}
       - name: Build deb package
-        run: ${{ env.CARGO }} deb -p midas-cli --target ${{ env.TARGET }}
+        run: ${{ env.CARGO }} deb -p midas-cli --target ${{ env.TARGET }} --no-build
       - name: Build archive
         shell: bash
         run: |

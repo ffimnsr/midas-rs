@@ -9,12 +9,12 @@ use std::sync::atomic::{
 use std::sync::Mutex;
 
 use midas::config::Config;
-use midas::schema::plan::Plan;
-use midas::schema::{
+use midas::sequel;
+use midas_schema::schema::plan::Plan;
+use midas_schema::schema::{
   self,
   ir,
 };
-use midas::sequel;
 
 static COUNTER: AtomicU64 = AtomicU64::new(0);
 static LOCK: Mutex<()> = Mutex::new(());

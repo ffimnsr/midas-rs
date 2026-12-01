@@ -86,6 +86,10 @@ schema    Validate, format, and emit the schema DSL
 
 ### Schema DSL, codegen, and offline SQLx
 
+The schema compiler, code generator, and offline SQLx metadata live in the
+separate `midas-schema` crate. The `midas` crate stays focused on the migration
+engine, so schema changes do not trigger migration-engine rebuilds.
+
 ```shell
 # Validate and emit create-from-empty SQL
 midas schema validate schema.toml
@@ -183,8 +187,15 @@ Binary for different OS distribution can be downloaded [here](https://github.com
 
 If you're into **Rust**, then midas can be installed with `cargo`. The minimum supported version of Rust is `1.99.0`. The binaries produce may be bigger than expected as it contains debug symbols.
 
+By default SQLite links against the host `libsqlite3`. Release and container
+builds should enable the bundled driver so the binary stays self-contained:
+
 ```bash
+# Uses the system libsqlite3 (requires libsqlite3-dev / sqlite-devel)
 cargo install midas-cli
+
+# Static, self-contained SQLite (recommended for release installs)
+cargo install midas-cli --features sqlite-bundled
 ```
 
 ### For containers

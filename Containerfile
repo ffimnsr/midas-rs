@@ -7,7 +7,7 @@ RUN apt update && apt install -y musl-tools
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 
-RUN cargo build --verbose --release --target x86_64-unknown-linux-musl -p midas-cli --bins
+RUN cargo build --locked --verbose --release --target x86_64-unknown-linux-musl -p midas-cli --bins --features sqlite-bundled
 
 FROM scratch
 COPY --from=builder /usr/src/midas/target/x86_64-unknown-linux-musl/release/midas .

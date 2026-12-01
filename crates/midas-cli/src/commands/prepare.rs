@@ -11,8 +11,10 @@ use clap::{
   ArgMatches,
   Command,
 };
-use midas::schema;
-use midas::sqlx::offline;
+use midas_schema::{
+  offline,
+  schema,
+};
 
 use crate::commands::Context;
 

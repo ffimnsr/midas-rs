@@ -12,7 +12,7 @@ use clap::{
   ArgMatches,
   Command,
 };
-use midas::schema;
+use midas_schema::schema;
 
 use crate::commands::Context;
 

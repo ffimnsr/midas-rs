@@ -33,14 +33,14 @@ jobs:
           import json, subprocess
           meta = json.loads(subprocess.check_output(["cargo", "metadata", "--no-deps", "--format-version", "1"]))
           names = sorted(package["name"] for package in meta["packages"])
-          expected = ["midas", "midas-cli", "midas-macros"]
+          expected = ["midas", "midas-cli", "midas-macros", "midas-schema"]
           if names != expected:
               raise SystemExit(f"unexpected workspace packages: {names} != {expected}")
           PY
       - name: Library sources must not use anyhow::Result
         run: |
-          if grep -rn "anyhow::Result" crates/midas/src; then
-            echo "crates/midas must not expose anyhow::Result" >&2
+          if grep -rn "anyhow::Result" crates/midas/src crates/midas-schema/src; then
+            echo "library crates must not expose anyhow::Result" >&2
             exit 1
           fi
   feature-matrix:
@@ -55,6 +55,7 @@ jobs:
           - "--no-default-features"
           - "--no-default-features --features postgres"
           - "--no-default-features --features sqlite"
+          - "--no-default-features --features sqlite-bundled"
           - "--no-default-features --features postgres,tls-native-tls"
           - "--no-default-features --features postgres,tls-rustls"
           - "--all-features"
@@ -70,7 +71,7 @@ jobs:
         run: cargo check --workspace --all-targets ${{ matrix.features }} --locked --verbose
       - name: Verify disabled driver modules are absent
         if: matrix.features == '--no-default-features'
-        run: cargo test -p midas --no-default-features --doc --quiet
+        run: cargo test -p midas --no-default-features --doc --quiet --locked
   msrv:
     runs-on: ubuntu-latest
     steps:
@@ -177,24 +178,24 @@ jobs:
           echo "target dir is: ${{ env.TARGET_DIR }}"
       - name: Build binary and dependency crates (native)
         if: matrix.target == ''
-        run: ${{ env.CARGO }} build --verbose ${{ env.TARGET_FLAGS }}
+        run: ${{ env.CARGO }} build --verbose --locked --features sqlite-bundled ${{ env.TARGET_FLAGS }}
       - name: Build binary and dependency crates (cross)
         if: matrix.target != 'x86_64-pc-windows-gnu'
-        run: ${{ env.CARGO }} build --verbose ${{ env.TARGET_FLAGS }}
+        run: ${{ env.CARGO }} build --verbose --locked --features sqlite-bundled ${{ env.TARGET_FLAGS }}
       - name: Build binary and dependency crates (win-gnu)
         if: matrix.target == 'x86_64-pc-windows-gnu'
         shell: msys2 {0}
-        run: ${{ env.CARGO }} build --verbose ${{ env.TARGET_FLAGS }}
+        run: ${{ env.CARGO }} build --verbose --locked --features sqlite-bundled ${{ env.TARGET_FLAGS }}
       - name: Run tests (native)
         if: matrix.target == ''
-        run: ${{ env.CARGO }} test --workspace --all-features --quiet ${{ env.TARGET_FLAGS }}
+        run: ${{ env.CARGO }} test --workspace --all-features --quiet --locked ${{ env.TARGET_FLAGS }}
       - name: Run tests (cross)
         if: matrix.target != 'x86_64-pc-windows-gnu'
-        run: ${{ env.CARGO }} test --workspace --all-features --quiet ${{ env.TARGET_FLAGS }}
+        run: ${{ env.CARGO }} test --workspace --all-features --quiet --locked ${{ env.TARGET_FLAGS }}
       - name: Run tests (win-gnu)
         if: matrix.target == 'x86_64-pc-windows-gnu'
         shell: msys2 {0}
-        run: ${{ env.CARGO }} test --workspace --all-features --quiet ${{ env.TARGET_FLAGS }}
+        run: ${{ env.CARGO }} test --workspace --all-features --quiet --locked ${{ env.TARGET_FLAGS }}
   container-smoke:
     runs-on: ubuntu-latest
     needs:
@@ -208,7 +209,7 @@ jobs:
         with:
           toolchain: stable
       - name: Run container smoke tests
-        run: cargo test -p midas --all-features --test container_smoke --test postgres_engine -- --ignored --test-threads=1
+        run: cargo test --locked -p midas --all-features --test container_smoke --test postgres_engine -- --ignored --test-threads=1
   embedded-macro:
     runs-on: ubuntu-latest
     needs:
@@ -222,7 +223,7 @@ jobs:
         with:
           toolchain: stable
       - name: Run the embedded migrate! fixture
-        run: cargo run --manifest-path crates/midas/tests/fixtures/embedded/Cargo.toml
+        run: cargo run --locked --manifest-path crates/midas/tests/fixtures/embedded/Cargo.toml
   sqlx-conformance:
     runs-on: ubuntu-latest
     needs:
@@ -255,12 +256,12 @@ jobs:
           --no-default-features --features postgres,rustls,sqlx-toml
       - name: Create database with Midas
         run: >-
-          cargo run -p midas-cli --all-features --
+          cargo run --locked -p midas-cli --all-features --
           --database "$DATABASE_URL" db create
           --from-migrations crates/midas/tests/fixtures/sqlx-export/migrations
       - name: Export SQLx migrations
         run: >-
-          cargo run -p midas-cli --all-features --
+          cargo run --locked -p midas-cli --all-features --
           --source crates/midas/tests/fixtures/sqlx-export/migrations
           migrate export --format sqlx --out /tmp/sqlx-export
       - name: Run sqlx migrate against the export
@@ -301,20 +302,20 @@ jobs:
           --no-default-features --features postgres,rustls,sqlx-toml
       - name: Create schema-only database
         run: >-
-          cargo run -p midas-cli --all-features --
+          cargo run --locked -p midas-cli --all-features --
           --database "$DATABASE_URL" db create
           --from-migrations crates/midas/tests/fixtures/sqlx-prepare/migrations
       - name: Prepare offline metadata
         working-directory: crates/midas/tests/fixtures/sqlx-prepare
-        run: cargo sqlx prepare --workspace -- --all-targets --all-features
+        run: cargo sqlx prepare --workspace -- --all-targets --all-features --locked
       - name: Check offline metadata
         working-directory: crates/midas/tests/fixtures/sqlx-prepare
-        run: cargo sqlx prepare --check --workspace -- --all-targets --all-features
+        run: cargo sqlx prepare --check --workspace -- --all-targets --all-features --locked
       - name: Snapshot cargo sqlx metadata
         run: cp -r crates/midas/tests/fixtures/sqlx-prepare/.sqlx /tmp/sqlx-expected
       - name: Generate metadata with midas prepare
         run: >-
-          cargo run -p midas-cli --all-features -- prepare
+          cargo run --locked -p midas-cli --all-features -- prepare
           --schema crates/midas/tests/fixtures/sqlx-prepare/schema.toml
           --path crates/midas/tests/fixtures/sqlx-prepare
       - name: Compare midas and cargo sqlx metadata
@@ -339,7 +340,7 @@ jobs:
         working-directory: crates/midas/tests/fixtures/sqlx-prepare
         env:
           SQLX_OFFLINE: "true"
-        run: cargo check --all-targets --all-features
+        run: cargo check --all-targets --all-features --locked
   codegen-fixture:
     runs-on: ubuntu-latest
     needs:
@@ -426,7 +427,7 @@ jobs:
         with:
           toolchain: stable
           components: clippy
-      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
   cross-tls:
     runs-on: ubuntu-latest
     needs:
@@ -480,17 +481,17 @@ jobs:
           --no-default-features --features postgres,rustls,sqlx-toml
       - name: Run library integration suites
         run: >-
-          cargo test -p midas --all-features --quiet
+          cargo test --locked -p midas-schema --all-features --quiet
           --test phase5_introspect --test phase7_hardening
           -- --ignored --test-threads=1
       - name: Run engine and container suites
         run: >-
-          cargo test -p midas --all-features --quiet
+          cargo test --locked -p midas --all-features --quiet
           --test postgres_engine --test container_smoke
           -- --ignored --test-threads=1
       - name: Run CLI integration suites
         run: >-
-          cargo test -p midas-cli --all-features --quiet
+          cargo test --locked -p midas-cli --all-features --quiet
           --test phase5 --test phase7
           -- --ignored --test-threads=1
   sqlite-integration:
@@ -507,9 +508,12 @@ jobs:
           toolchain: stable
       - name: Run SQLite integration suites
         run: >-
-          cargo test -p midas --all-features --quiet
-          --test phase1_sqlite --test phase2_sqlite --test phase4_diff
-          --test sqlite_harness --test phase7_hardening
+          cargo test --locked -p midas --all-features --quiet
+          --test phase1_sqlite --test phase2_sqlite --test sqlite_harness
+      - name: Run schema SQLite integration suites
+        run: >-
+          cargo test --locked -p midas-schema --all-features --quiet
+          --test phase4_diff --test phase7_hardening
   fuzz-smoke:
     runs-on: ubuntu-latest
     needs:
@@ -522,6 +526,8 @@ jobs:
           toolchain: nightly
       - name: Install cargo-fuzz
         run: cargo install cargo-fuzz --locked
+      - name: Verify fuzz lockfile is current
+        run: cargo metadata --manifest-path fuzz/Cargo.toml --locked --format-version 1 > /dev/null
       - name: Fuzz migration parser for 30 seconds
         run: cargo fuzz run fuzz_migration_parser -- -max_total_time=30
       - name: Fuzz DSL parser for 30 seconds
@@ -561,7 +567,7 @@ jobs:
       - name: Install cargo-deb
         run: cargo install cargo-deb --locked
       - name: Build release binary
-        run: cargo build --release -p midas-cli
+        run: cargo build --release --locked -p midas-cli --features sqlite-bundled
       - name: Build deb package
         run: cargo deb -p midas-cli --no-build
       - name: Install and run the deb in a container

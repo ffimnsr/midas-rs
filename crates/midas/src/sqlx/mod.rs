@@ -7,7 +7,6 @@ pub mod adopt;
 pub mod config;
 pub mod export;
 pub mod import;
-pub mod offline;
 
 pub use adopt::{
   baseline_from_sqlx,
@@ -32,14 +31,4 @@ pub use import::{
   import_sqlx,
   import_sqlx_with,
   write_midas,
-};
-pub use offline::{
-  check as check_offline,
-  prepare as prepare_offline,
-  query_hash,
-  scan_dir as scan_sources,
-  write as write_offline,
-  PrepareReport,
-  PreparedQuery,
-  QuerySite,
 };

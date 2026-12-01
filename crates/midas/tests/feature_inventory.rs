@@ -81,6 +81,41 @@ fn no_default_dependency_pulls_openssl_or_rand() {
 }
 
 #[test]
+fn sqlite_is_system_linked_by_default() {
+  let manifest = manifest();
+  let features = manifest["features"].as_table().expect("feature table");
+  let default = manifest["features"]["default"]
+    .as_array()
+    .expect("default feature list")
+    .iter()
+    .filter_map(toml::Value::as_str)
+    .collect::<Vec<_>>();
+
+  assert!(default.contains(&"sqlite"));
+  assert!(
+    !default.contains(&"sqlite-bundled"),
+    "bundled SQLite must be opt-in so local builds use the host library"
+  );
+
+  let sqlite = features["sqlite"]
+    .as_array()
+    .expect("sqlite feature")
+    .iter()
+    .filter_map(toml::Value::as_str)
+    .collect::<Vec<_>>();
+  assert!(sqlite.contains(&"dep:rusqlite"));
+  assert!(!sqlite.contains(&"rusqlite/bundled"));
+
+  let bundled = features["sqlite-bundled"]
+    .as_array()
+    .expect("sqlite-bundled feature")
+    .iter()
+    .filter_map(toml::Value::as_str)
+    .collect::<Vec<_>>();
+  assert!(bundled.contains(&"rusqlite/bundled"));
+}
+
+#[test]
 fn driver_features_are_wired_to_optional_dependencies() {
   let manifest = manifest();
   let features = manifest["features"].as_table().expect("feature table");

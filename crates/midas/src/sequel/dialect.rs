@@ -47,12 +47,14 @@ pub trait Dialect {
   fn supports(&self, feature: Feature) -> bool;
 }
 
-pub(crate) fn quote_ident_with(ident: &str, quote: char) -> String {
+/// Quote an identifier with the given quote character, doubling embedded quotes.
+pub fn quote_ident_with(ident: &str, quote: char) -> String {
   let escaped = ident.replace(quote, &format!("{quote}{quote}"));
   format!("{quote}{escaped}{quote}")
 }
 
-pub(crate) fn quote_literal_with(value: &str, quote: char) -> String {
+/// Quote a string literal with the given quote character, doubling embedded quotes.
+pub fn quote_literal_with(value: &str, quote: char) -> String {
   let escaped = value.replace(quote, &format!("{quote}{quote}"));
   format!("{quote}{escaped}{quote}")
 }

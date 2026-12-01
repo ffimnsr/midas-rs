@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use predicates::prelude::*;
 
 fn full_example() -> PathBuf {
-  PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../midas/tests/fixtures/schema/full.toml")
+  PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../midas-schema/tests/fixtures/schema/full.toml")
 }
 
 fn write_schema(dir: &std::path::Path, contents: &str) -> PathBuf {

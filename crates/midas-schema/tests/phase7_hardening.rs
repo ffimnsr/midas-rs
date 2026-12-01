@@ -8,14 +8,12 @@ use midas::migration::{
   checksum,
   create_migration_file,
 };
-use midas::{
-  schema,
-  Error,
-};
+use midas::Error;
+use midas_schema::schema;
 
 fn fixture(name: &str) -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-    .join("tests/fixtures")
+    .join("../midas/tests/fixtures")
     .join(name)
 }
 

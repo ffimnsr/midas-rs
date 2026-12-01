@@ -12,6 +12,7 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 midas = { path = "../crates/midas", default-features = false }
+midas-schema = { path = "../crates/midas-schema", default-features = false }
 
 [[bin]]
 name = "fuzz_migration_parser"
