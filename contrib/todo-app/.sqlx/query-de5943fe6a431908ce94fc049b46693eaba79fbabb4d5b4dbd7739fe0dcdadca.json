@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "origin": {
+          "Table": {
+            "name": "id",
+            "table": "projects"
+          }
+        },
+        "type_info": "Int8"
+      }
+    ],
+    "nullable": [
+      false
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    }
+  },
+  "hash": "de5943fe6a431908ce94fc049b46693eaba79fbabb4d5b4dbd7739fe0dcdadca",
+  "query": "insert into projects (name, created_at) values ($1, now()) returning id"
+}

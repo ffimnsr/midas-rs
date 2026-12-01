@@ -663,10 +663,22 @@ fn check_type(schema: &ir::Schema, ty: &PgType, context: &str, diagnostics: &mut
   let TypeBase::Custom(name) = &ty.base else {
     return;
   };
+  // Unqualified custom types resolve against the project default schema; the
+  // resolver stores every type definition under its qualified name.
+  let qualified = name
+    .schema
+    .is_none()
+    .then(|| ir::QualifiedName::new(Some(schema.project.default_schema.clone()), &name.name));
   let defined = schema.enums.contains_key(name)
     || schema.domains.contains_key(name)
     || schema.composites.contains_key(name)
-    || schema.ranges.contains_key(name);
+    || schema.ranges.contains_key(name)
+    || qualified.as_ref().is_some_and(|qualified| {
+      schema.enums.contains_key(qualified)
+        || schema.domains.contains_key(qualified)
+        || schema.composites.contains_key(qualified)
+        || schema.ranges.contains_key(qualified)
+    });
   if !defined {
     diagnostics
       .warnings

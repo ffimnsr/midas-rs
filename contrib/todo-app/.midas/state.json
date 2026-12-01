@@ -1,0 +1,486 @@
+{
+  "schema_hash": "89e7ff1a81e60cef5d3c159fa137a93922f124903bf48a042f32c2ea48df88fa",
+  "schema": {
+    "version": 1,
+    "project": {
+      "dialect": "postgres",
+      "default_schema": "public",
+      "create_default_schema": false
+    },
+    "schemas": {},
+    "extensions": {},
+    "enums": [
+      [
+        {
+          "schema": "public",
+          "name": "todo_status"
+        },
+        {
+          "name": {
+            "schema": "public",
+            "name": "todo_status"
+          },
+          "values": [
+            "pending",
+            "in_progress",
+            "done"
+          ],
+          "on_remove_value": null,
+          "comment": null
+        }
+      ]
+    ],
+    "domains": [],
+    "composites": [],
+    "ranges": [],
+    "collations": [],
+    "sequences": [],
+    "tables": [
+      [
+        {
+          "schema": "public",
+          "name": "projects"
+        },
+        {
+          "name": {
+            "schema": "public",
+            "name": "projects"
+          },
+          "comment": "Projects group todos",
+          "primary_key": [
+            "id"
+          ],
+          "unlogged": false,
+          "row_level_security": false,
+          "force_row_level_security": false,
+          "replica_identity": null,
+          "tablespace": null,
+          "access_method": null,
+          "options": {},
+          "inherits": [],
+          "columns": {
+            "id": {
+              "name": "id",
+              "ty": {
+                "base": {
+                  "Builtin": "BigInt"
+                },
+                "array": false
+              },
+              "nullable": false,
+              "default": null,
+              "identity": {
+                "always": false,
+                "start": null,
+                "increment": null,
+                "min_value": null,
+                "max_value": null,
+                "cache": null,
+                "cycle": false
+              },
+              "generated": null,
+              "using": null,
+              "collation": null,
+              "compression": null,
+              "storage": null,
+              "comment": null,
+              "was": null
+            },
+            "name": {
+              "name": "name",
+              "ty": {
+                "base": {
+                  "Builtin": "Text"
+                },
+                "array": false
+              },
+              "nullable": false,
+              "default": null,
+              "identity": null,
+              "generated": null,
+              "using": null,
+              "collation": null,
+              "compression": null,
+              "storage": null,
+              "comment": null,
+              "was": null
+            },
+            "created_at": {
+              "name": "created_at",
+              "ty": {
+                "base": {
+                  "Builtin": {
+                    "Timestamp": {
+                      "precision": null,
+                      "with_time_zone": true
+                    }
+                  }
+                },
+                "array": false
+              },
+              "nullable": false,
+              "default": null,
+              "identity": null,
+              "generated": null,
+              "using": null,
+              "collation": null,
+              "compression": null,
+              "storage": null,
+              "comment": null,
+              "was": null
+            }
+          },
+          "constraints": [
+            {
+              "name": "projects_name_key",
+              "kind": "unique",
+              "columns": [
+                "name"
+              ],
+              "references": null,
+              "on_delete": null,
+              "on_update": null,
+              "match_type": null,
+              "deferrable": false,
+              "initially_deferred": false,
+              "not_valid": false,
+              "expr": null,
+              "nulls_not_distinct": false,
+              "no_inherit": false,
+              "method": null,
+              "elements": [],
+              "where_clause": null
+            }
+          ],
+          "indexes": [],
+          "partition_by": null,
+          "partitions": [],
+          "was": null
+        }
+      ],
+      [
+        {
+          "schema": "public",
+          "name": "todos"
+        },
+        {
+          "name": {
+            "schema": "public",
+            "name": "todos"
+          },
+          "comment": "Demo todo items",
+          "primary_key": [
+            "id"
+          ],
+          "unlogged": false,
+          "row_level_security": false,
+          "force_row_level_security": false,
+          "replica_identity": null,
+          "tablespace": null,
+          "access_method": null,
+          "options": {},
+          "inherits": [],
+          "columns": {
+            "id": {
+              "name": "id",
+              "ty": {
+                "base": {
+                  "Builtin": "BigInt"
+                },
+                "array": false
+              },
+              "nullable": false,
+              "default": null,
+              "identity": {
+                "always": false,
+                "start": null,
+                "increment": null,
+                "min_value": null,
+                "max_value": null,
+                "cache": null,
+                "cycle": false
+              },
+              "generated": null,
+              "using": null,
+              "collation": null,
+              "compression": null,
+              "storage": null,
+              "comment": null,
+              "was": null
+            },
+            "project_id": {
+              "name": "project_id",
+              "ty": {
+                "base": {
+                  "Builtin": "BigInt"
+                },
+                "array": false
+              },
+              "nullable": false,
+              "default": null,
+              "identity": null,
+              "generated": null,
+              "using": null,
+              "collation": null,
+              "compression": null,
+              "storage": null,
+              "comment": null,
+              "was": null
+            },
+            "title": {
+              "name": "title",
+              "ty": {
+                "base": {
+                  "Builtin": "Text"
+                },
+                "array": false
+              },
+              "nullable": false,
+              "default": null,
+              "identity": null,
+              "generated": null,
+              "using": null,
+              "collation": null,
+              "compression": null,
+              "storage": null,
+              "comment": null,
+              "was": null
+            },
+            "status": {
+              "name": "status",
+              "ty": {
+                "base": {
+                  "Custom": {
+                    "schema": null,
+                    "name": "todo_status"
+                  }
+                },
+                "array": false
+              },
+              "nullable": false,
+              "default": null,
+              "identity": null,
+              "generated": null,
+              "using": null,
+              "collation": null,
+              "compression": null,
+              "storage": null,
+              "comment": null,
+              "was": null
+            },
+            "priority": {
+              "name": "priority",
+              "ty": {
+                "base": {
+                  "Builtin": "SmallInt"
+                },
+                "array": false
+              },
+              "nullable": false,
+              "default": 3,
+              "identity": null,
+              "generated": null,
+              "using": null,
+              "collation": null,
+              "compression": null,
+              "storage": null,
+              "comment": null,
+              "was": null
+            },
+            "tags": {
+              "name": "tags",
+              "ty": {
+                "base": {
+                  "Builtin": "Text"
+                },
+                "array": true
+              },
+              "nullable": false,
+              "default": null,
+              "identity": null,
+              "generated": null,
+              "using": null,
+              "collation": null,
+              "compression": null,
+              "storage": null,
+              "comment": null,
+              "was": null
+            },
+            "metadata": {
+              "name": "metadata",
+              "ty": {
+                "base": {
+                  "Builtin": "Jsonb"
+                },
+                "array": false
+              },
+              "nullable": true,
+              "default": null,
+              "identity": null,
+              "generated": null,
+              "using": null,
+              "collation": null,
+              "compression": null,
+              "storage": null,
+              "comment": null,
+              "was": null
+            },
+            "created_at": {
+              "name": "created_at",
+              "ty": {
+                "base": {
+                  "Builtin": {
+                    "Timestamp": {
+                      "precision": null,
+                      "with_time_zone": true
+                    }
+                  }
+                },
+                "array": false
+              },
+              "nullable": false,
+              "default": null,
+              "identity": null,
+              "generated": null,
+              "using": null,
+              "collation": null,
+              "compression": null,
+              "storage": null,
+              "comment": null,
+              "was": null
+            },
+            "updated_at": {
+              "name": "updated_at",
+              "ty": {
+                "base": {
+                  "Builtin": {
+                    "Timestamp": {
+                      "precision": null,
+                      "with_time_zone": true
+                    }
+                  }
+                },
+                "array": false
+              },
+              "nullable": false,
+              "default": null,
+              "identity": null,
+              "generated": null,
+              "using": null,
+              "collation": null,
+              "compression": null,
+              "storage": null,
+              "comment": null,
+              "was": null
+            }
+          },
+          "constraints": [
+            {
+              "name": "todos_project_id_fkey",
+              "kind": "foreign_key",
+              "columns": [
+                "project_id"
+              ],
+              "references": {
+                "table": {
+                  "schema": "public",
+                  "name": "projects"
+                },
+                "columns": [
+                  "id"
+                ]
+              },
+              "on_delete": "cascade",
+              "on_update": null,
+              "match_type": null,
+              "deferrable": false,
+              "initially_deferred": false,
+              "not_valid": false,
+              "expr": null,
+              "nulls_not_distinct": false,
+              "no_inherit": false,
+              "method": null,
+              "elements": [],
+              "where_clause": null
+            },
+            {
+              "name": "todos_project_title_key",
+              "kind": "unique",
+              "columns": [
+                "project_id",
+                "title"
+              ],
+              "references": null,
+              "on_delete": null,
+              "on_update": null,
+              "match_type": null,
+              "deferrable": false,
+              "initially_deferred": false,
+              "not_valid": false,
+              "expr": null,
+              "nulls_not_distinct": false,
+              "no_inherit": false,
+              "method": null,
+              "elements": [],
+              "where_clause": null
+            }
+          ],
+          "indexes": [
+            {
+              "name": {
+                "schema": "public",
+                "name": "todos_project_status_idx"
+              },
+              "table": {
+                "schema": "public",
+                "name": "todos"
+              },
+              "method": null,
+              "unique": false,
+              "columns": [
+                {
+                  "column": "project_id",
+                  "expr": null,
+                  "order": null,
+                  "nulls": null,
+                  "opclass": null,
+                  "collation": null
+                },
+                {
+                  "column": "status",
+                  "expr": null,
+                  "order": null,
+                  "nulls": null,
+                  "opclass": null,
+                  "collation": null
+                }
+              ],
+              "include": [],
+              "where_clause": null,
+              "with": {},
+              "tablespace": null,
+              "concurrent": false,
+              "nulls_not_distinct": false
+            }
+          ],
+          "partition_by": null,
+          "partitions": [],
+          "was": null
+        }
+      ]
+    ],
+    "views": [],
+    "functions": [],
+    "procedures": [],
+    "triggers": [],
+    "policies": [],
+    "roles": {},
+    "grants": [],
+    "default_privileges": [],
+    "publications": {},
+    "subscriptions": {},
+    "statistics": [],
+    "raw": [],
+    "ignores": []
+  }
+}

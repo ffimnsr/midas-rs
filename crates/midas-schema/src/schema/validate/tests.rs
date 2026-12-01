@@ -219,6 +219,31 @@ columns = ["created_at"]
 }
 
 #[test]
+fn unqualified_types_in_the_default_schema_are_resolved() {
+  let diagnostics = validate(&schema(
+    r#"
+version = 1
+[[enum]]
+name = "status"
+values = ["draft", "published"]
+[[table]]
+name = "articles"
+[[table.column]]
+name = "status"
+type = "status"
+"#,
+  ))
+  .expect("valid");
+  assert!(
+    !diagnostics
+      .warnings
+      .iter()
+      .any(|warning| warning.contains("unknown type")),
+    "{diagnostics:?}"
+  );
+}
+
+#[test]
 fn unknown_custom_types_and_long_identifiers_are_reported() {
   let diagnostics = validate(&schema(
     r#"

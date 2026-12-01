@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "describe": {
+    "columns": [
+      {
+        "name": "count",
+        "ordinal": 0,
+        "origin": "Expression",
+        "type_info": "Int8"
+      }
+    ],
+    "nullable": [
+      null
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    }
+  },
+  "hash": "8b224036116ccb6799d99fcb6e81cfe58ff963b8d62cbc1bda2b94d4949b99c6",
+  "query": "select count(*) from todos where project_id = $1"
+}
