@@ -1,0 +1,2979 @@
+{
+  "$defs": {
+    "BoolOrIdentity": {
+      "anyOf": [
+        {
+          "description": "`identity = true`.",
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/$defs/Identity",
+          "description": "Identity settings."
+        }
+      ],
+      "description": "Identity column shorthand."
+    },
+    "BoolOrIndex": {
+      "anyOf": [
+        {
+          "description": "`index = true`.",
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/$defs/IndexShorthand",
+          "description": "Inline index settings."
+        }
+      ],
+      "description": "Column shorthand for an index."
+    },
+    "BoolOrUnique": {
+      "anyOf": [
+        {
+          "description": "`unique = true`.",
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/$defs/UniqueShorthand",
+          "description": "Inline constraint settings."
+        }
+      ],
+      "description": "Column shorthand for a unique constraint."
+    },
+    "CheckOptions": {
+      "additionalProperties": false,
+      "description": "Named check constraint.",
+      "properties": {
+        "expr": {
+          "description": "SQL expression.",
+          "type": "string"
+        },
+        "name": {
+          "default": null,
+          "description": "Constraint name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "no_inherit": {
+          "default": null,
+          "description": "Do not inherit to children.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "not_valid": {
+          "default": null,
+          "description": "Do not validate existing rows.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "expr"
+      ],
+      "type": "object"
+    },
+    "CheckShorthand": {
+      "anyOf": [
+        {
+          "description": "Single expression.",
+          "type": "string"
+        },
+        {
+          "description": "Multiple expressions.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "$ref": "#/$defs/CheckOptions",
+          "description": "Named check constraint."
+        }
+      ],
+      "description": "Column `check` shorthand."
+    },
+    "Collation": {
+      "additionalProperties": false,
+      "description": "A collation.",
+      "properties": {
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deterministic": {
+          "default": null,
+          "description": "Deterministic flag.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "locale": {
+          "description": "Locale.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Collation name.",
+          "type": "string"
+        },
+        "provider": {
+          "default": null,
+          "description": "Provider (`libc`, `icu`, `builtin`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "locale"
+      ],
+      "type": "object"
+    },
+    "Column": {
+      "additionalProperties": false,
+      "description": "A table column.",
+      "properties": {
+        "check": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CheckShorthand"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Shorthand check constraint."
+        },
+        "collation": {
+          "default": null,
+          "description": "Collation.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "compression": {
+          "default": null,
+          "description": "Compression method.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "default": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DefaultValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Default value."
+        },
+        "generated": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Generated"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Generated column."
+        },
+        "identity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BoolOrIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Identity column settings."
+        },
+        "index": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BoolOrIndex"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Shorthand index."
+        },
+        "name": {
+          "description": "Column name.",
+          "type": "string"
+        },
+        "nullable": {
+          "default": null,
+          "description": "Nullability. Defaults to true.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "primary_key": {
+          "default": null,
+          "description": "Shorthand primary key.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "references": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StringOrReference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Shorthand foreign key."
+        },
+        "storage": {
+          "default": null,
+          "description": "Storage mode.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "description": "Column type.",
+          "type": "string"
+        },
+        "unique": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BoolOrUnique"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Shorthand unique constraint."
+        },
+        "using": {
+          "default": null,
+          "description": "SQL expression used when changing this column's type.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "was": {
+          "default": null,
+          "description": "Previous column name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "type": "object"
+    },
+    "Composite": {
+      "additionalProperties": false,
+      "description": "A composite type.",
+      "properties": {
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "field": {
+          "default": [],
+          "description": "Ordered fields.",
+          "items": {
+            "$ref": "#/$defs/CompositeField"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "Type name.",
+          "type": "string"
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "CompositeField": {
+      "additionalProperties": false,
+      "description": "A composite field.",
+      "properties": {
+        "collation": {
+          "default": null,
+          "description": "Collation.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Field name.",
+          "type": "string"
+        },
+        "type": {
+          "description": "Field type.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "type": "object"
+    },
+    "Constraint": {
+      "additionalProperties": false,
+      "description": "A table constraint.",
+      "properties": {
+        "columns": {
+          "default": [],
+          "description": "Constrained columns.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "deferrable": {
+          "default": null,
+          "description": "Deferrable flag.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "elements": {
+          "default": [],
+          "description": "Exclusion elements.",
+          "items": {
+            "$ref": "#/$defs/ExcludeElement"
+          },
+          "type": "array"
+        },
+        "expr": {
+          "default": null,
+          "description": "SQL expression for checks.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "initially_deferred": {
+          "default": null,
+          "description": "Initially deferred flag.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "match": {
+          "default": null,
+          "description": "MATCH mode.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "method": {
+          "default": null,
+          "description": "Exclusion method.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "default": null,
+          "description": "Constraint name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "no_inherit": {
+          "default": null,
+          "description": "Do not inherit to children.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "not_valid": {
+          "default": null,
+          "description": "Do not validate existing rows.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "nulls_not_distinct": {
+          "default": null,
+          "description": "Treat nulls as equal for unique constraints.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "on_delete": {
+          "default": null,
+          "description": "ON DELETE action.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "on_update": {
+          "default": null,
+          "description": "ON UPDATE action.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "references": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Reference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Foreign-key target."
+        },
+        "type": {
+          "$ref": "#/$defs/ConstraintType",
+          "description": "Constraint kind."
+        },
+        "where": {
+          "default": null,
+          "description": "Partial-index predicate for exclusion constraints.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "ConstraintType": {
+      "description": "Constraint kind.",
+      "oneOf": [
+        {
+          "const": "primary_key",
+          "description": "Primary key.",
+          "type": "string"
+        },
+        {
+          "const": "unique",
+          "description": "Unique constraint.",
+          "type": "string"
+        },
+        {
+          "const": "check",
+          "description": "Check constraint.",
+          "type": "string"
+        },
+        {
+          "const": "foreign_key",
+          "description": "Foreign key.",
+          "type": "string"
+        },
+        {
+          "const": "exclude",
+          "description": "Exclusion constraint.",
+          "type": "string"
+        }
+      ]
+    },
+    "DefaultPrivilege": {
+      "additionalProperties": false,
+      "description": "A default privilege.",
+      "properties": {
+        "in_schema": {
+          "description": "Schema.",
+          "type": "string"
+        },
+        "on_type": {
+          "description": "Object type.",
+          "type": "string"
+        },
+        "privileges": {
+          "description": "Privileges.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "to": {
+          "description": "Grantees.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "in_schema",
+        "on_type",
+        "to",
+        "privileges"
+      ],
+      "type": "object"
+    },
+    "DefaultValue": {
+      "anyOf": [
+        {
+          "description": "Boolean literal.",
+          "type": "boolean"
+        },
+        {
+          "description": "Integer literal.",
+          "format": "int64",
+          "type": "integer"
+        },
+        {
+          "description": "Floating-point literal.",
+          "format": "double",
+          "type": "number"
+        },
+        {
+          "description": "String literal.",
+          "type": "string"
+        },
+        {
+          "description": "Array literal.",
+          "items": {
+            "$ref": "#/$defs/DefaultValue"
+          },
+          "type": "array"
+        },
+        {
+          "$ref": "#/$defs/Expr",
+          "description": "Explicit expression."
+        }
+      ],
+      "description": "Typed default literal or explicit SQL expression."
+    },
+    "Domain": {
+      "additionalProperties": false,
+      "description": "A domain type.",
+      "properties": {
+        "collation": {
+          "default": null,
+          "description": "Collation.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "constraint": {
+          "default": [],
+          "description": "Domain constraints.",
+          "items": {
+            "$ref": "#/$defs/DomainConstraint"
+          },
+          "type": "array"
+        },
+        "default": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DefaultValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Default value."
+        },
+        "name": {
+          "description": "Domain name.",
+          "type": "string"
+        },
+        "not_null": {
+          "default": null,
+          "description": "Add `not null`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "description": "Underlying type.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "type": "object"
+    },
+    "DomainConstraint": {
+      "additionalProperties": false,
+      "description": "A domain check constraint.",
+      "properties": {
+        "expr": {
+          "description": "SQL expression.",
+          "type": "string"
+        },
+        "name": {
+          "default": null,
+          "description": "Constraint name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "expr"
+      ],
+      "type": "object"
+    },
+    "EnumDef": {
+      "additionalProperties": false,
+      "description": "An enum type.",
+      "properties": {
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Type name.",
+          "type": "string"
+        },
+        "on_remove_value": {
+          "default": null,
+          "description": "Behavior when a value is removed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "values": {
+          "description": "Values in declaration order.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "values"
+      ],
+      "type": "object"
+    },
+    "EnvSecret": {
+      "additionalProperties": false,
+      "description": "Environment variable reference.",
+      "properties": {
+        "env": {
+          "description": "Environment variable name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "env"
+      ],
+      "type": "object"
+    },
+    "ExcludeElement": {
+      "additionalProperties": false,
+      "description": "One exclusion-constraint element.",
+      "properties": {
+        "column": {
+          "default": null,
+          "description": "Column name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expr": {
+          "default": null,
+          "description": "SQL expression.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "opclass": {
+          "default": null,
+          "description": "Operator class.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "operator": {
+          "description": "Operator.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operator"
+      ],
+      "type": "object"
+    },
+    "Expr": {
+      "additionalProperties": false,
+      "description": "An explicit SQL expression.",
+      "properties": {
+        "expr": {
+          "description": "SQL text.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "expr"
+      ],
+      "type": "object"
+    },
+    "Extension": {
+      "additionalProperties": false,
+      "description": "An extension.",
+      "properties": {
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Extension name.",
+          "type": "string"
+        },
+        "schema": {
+          "default": null,
+          "description": "Target schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "default": null,
+          "description": "Requested extension version.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Function": {
+      "additionalProperties": false,
+      "description": "A function.",
+      "properties": {
+        "args": {
+          "default": [],
+          "description": "Arguments.",
+          "items": {
+            "$ref": "#/$defs/FunctionArg"
+          },
+          "type": "array"
+        },
+        "body": {
+          "description": "Body.",
+          "type": "string"
+        },
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cost": {
+          "default": null,
+          "description": "Planner cost.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "language": {
+          "description": "Language.",
+          "type": "string"
+        },
+        "leakproof": {
+          "default": null,
+          "description": "Leakproof flag.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Function name.",
+          "type": "string"
+        },
+        "parallel": {
+          "default": null,
+          "description": "Parallel safety.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "returns": {
+          "default": null,
+          "description": "Return type.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rows": {
+          "default": null,
+          "description": "Estimated rows.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "security": {
+          "default": null,
+          "description": "Security mode.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "set": {
+          "default": [],
+          "description": "Configuration parameters.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "strict": {
+          "default": null,
+          "description": "Strict flag.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "volatility": {
+          "default": null,
+          "description": "Volatility.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "language",
+        "body"
+      ],
+      "type": "object"
+    },
+    "FunctionArg": {
+      "additionalProperties": false,
+      "description": "A function or procedure argument.",
+      "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DefaultValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Default value."
+        },
+        "mode": {
+          "default": null,
+          "description": "Argument mode.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "default": null,
+          "description": "Argument name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "description": "Argument type.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "Generated": {
+      "additionalProperties": false,
+      "description": "Generated column settings.",
+      "properties": {
+        "expr": {
+          "description": "SQL expression.",
+          "type": "string"
+        },
+        "stored": {
+          "default": null,
+          "description": "Stored flag. Defaults to true.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "expr"
+      ],
+      "type": "object"
+    },
+    "Grant": {
+      "additionalProperties": false,
+      "description": "A privilege grant.",
+      "properties": {
+        "columns": {
+          "default": [],
+          "description": "Column-level privileges.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "on": {
+          "description": "Object grammar string.",
+          "type": "string"
+        },
+        "privileges": {
+          "description": "Privileges.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "to": {
+          "description": "Grantees.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "on",
+        "to",
+        "privileges"
+      ],
+      "type": "object"
+    },
+    "Identity": {
+      "additionalProperties": false,
+      "description": "Identity column settings.",
+      "properties": {
+        "always": {
+          "default": null,
+          "description": "Use `GENERATED ALWAYS`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "cache": {
+          "default": null,
+          "description": "Cache size.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "cycle": {
+          "default": null,
+          "description": "Cycle flag.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "increment": {
+          "default": null,
+          "description": "Increment.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "max": {
+          "default": null,
+          "description": "Maximum value.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "min": {
+          "default": null,
+          "description": "Minimum value.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "start": {
+          "default": null,
+          "description": "Start value.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Ignore": {
+      "additionalProperties": false,
+      "description": "An ignore rule.",
+      "properties": {
+        "name": {
+          "description": "Shell-style name pattern.",
+          "type": "string"
+        },
+        "object": {
+          "description": "Object kind.",
+          "type": "string"
+        },
+        "reason": {
+          "default": null,
+          "description": "Human-readable reason.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "object",
+        "name"
+      ],
+      "type": "object"
+    },
+    "Index": {
+      "additionalProperties": false,
+      "description": "A table index.",
+      "properties": {
+        "columns": {
+          "description": "Index elements.",
+          "items": {
+            "$ref": "#/$defs/IndexColumn"
+          },
+          "type": "array"
+        },
+        "concurrent": {
+          "default": null,
+          "description": "Build concurrently.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "include": {
+          "default": [],
+          "description": "Included columns.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "method": {
+          "default": null,
+          "description": "Index method.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "default": null,
+          "description": "Index name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nulls_not_distinct": {
+          "default": null,
+          "description": "Treat nulls as equal.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "tablespace": {
+          "default": null,
+          "description": "Tablespace.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unique": {
+          "default": null,
+          "description": "Unique index.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "where": {
+          "default": null,
+          "description": "Partial-index predicate.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "with": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Scalar"
+          },
+          "default": {},
+          "description": "Storage parameters.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "type": "object"
+    },
+    "IndexColumn": {
+      "anyOf": [
+        {
+          "description": "Plain column.",
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/IndexColumnSpec",
+          "description": "Expression or ordered column."
+        }
+      ],
+      "description": "One index element."
+    },
+    "IndexColumnSpec": {
+      "additionalProperties": false,
+      "description": "Index element settings.",
+      "properties": {
+        "collation": {
+          "default": null,
+          "description": "Collation.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "column": {
+          "default": null,
+          "description": "Column name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expr": {
+          "default": null,
+          "description": "SQL expression.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nulls": {
+          "default": null,
+          "description": "Null ordering.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "opclass": {
+          "default": null,
+          "description": "Operator class.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "order": {
+          "default": null,
+          "description": "Sort order.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "IndexShorthand": {
+      "additionalProperties": false,
+      "description": "Inline index settings.",
+      "properties": {
+        "include": {
+          "default": null,
+          "description": "Included columns.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "method": {
+          "default": null,
+          "description": "Index method.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "default": null,
+          "description": "Index name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unique": {
+          "default": null,
+          "description": "Unique index.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "where": {
+          "default": null,
+          "description": "Partial-index predicate.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "OwnedBy": {
+      "additionalProperties": false,
+      "description": "Sequence ownership.",
+      "properties": {
+        "column": {
+          "description": "Column.",
+          "type": "string"
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "table": {
+          "description": "Table.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table",
+        "column"
+      ],
+      "type": "object"
+    },
+    "Partition": {
+      "additionalProperties": false,
+      "description": "One partition.",
+      "properties": {
+        "bound": {
+          "$ref": "#/$defs/PartitionBound",
+          "description": "Partition bound."
+        },
+        "name": {
+          "description": "Partition name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "bound"
+      ],
+      "type": "object"
+    },
+    "PartitionBound": {
+      "additionalProperties": false,
+      "description": "Partition bounds. Exactly one shape is meaningful per strategy.",
+      "properties": {
+        "default": {
+          "default": null,
+          "description": "Default partition.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Scalar"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Range start."
+        },
+        "max": {
+          "default": null,
+          "description": "`maxvalue`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "min": {
+          "default": null,
+          "description": "`minvalue`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "modulus": {
+          "default": null,
+          "description": "Hash modulus.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "remainder": {
+          "default": null,
+          "description": "Hash remainder.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Scalar"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Range end."
+        },
+        "values": {
+          "default": [],
+          "description": "List values.",
+          "items": {
+            "$ref": "#/$defs/Scalar"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "PartitionBy": {
+      "additionalProperties": false,
+      "description": "Table partitioning strategy.",
+      "properties": {
+        "columns": {
+          "description": "Partition key columns.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "strategy": {
+          "description": "`range`, `list`, or `hash`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "strategy",
+        "columns"
+      ],
+      "type": "object"
+    },
+    "Policy": {
+      "additionalProperties": false,
+      "description": "A row-level security policy.",
+      "properties": {
+        "command": {
+          "default": null,
+          "description": "Command.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Policy name.",
+          "type": "string"
+        },
+        "permissive": {
+          "default": null,
+          "description": "Permissive or restrictive.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "roles": {
+          "default": [],
+          "description": "Roles.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "table": {
+          "description": "Table name.",
+          "type": "string"
+        },
+        "using": {
+          "default": null,
+          "description": "USING expression.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "with_check": {
+          "default": null,
+          "description": "WITH CHECK expression.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "table"
+      ],
+      "type": "object"
+    },
+    "Procedure": {
+      "additionalProperties": false,
+      "description": "A procedure. Same shape as a function without a return type.",
+      "properties": {
+        "args": {
+          "default": [],
+          "description": "Arguments.",
+          "items": {
+            "$ref": "#/$defs/FunctionArg"
+          },
+          "type": "array"
+        },
+        "body": {
+          "description": "Body.",
+          "type": "string"
+        },
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cost": {
+          "default": null,
+          "description": "Planner cost.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "language": {
+          "description": "Language.",
+          "type": "string"
+        },
+        "leakproof": {
+          "default": null,
+          "description": "Leakproof flag.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Procedure name.",
+          "type": "string"
+        },
+        "parallel": {
+          "default": null,
+          "description": "Parallel safety.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "security": {
+          "default": null,
+          "description": "Security mode.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "set": {
+          "default": [],
+          "description": "Configuration parameters.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "strict": {
+          "default": null,
+          "description": "Strict flag.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "language",
+        "body"
+      ],
+      "type": "object"
+    },
+    "Project": {
+      "additionalProperties": false,
+      "description": "Project-level settings.",
+      "properties": {
+        "create_default_schema": {
+          "default": false,
+          "description": "Create the default schema when it does not exist.",
+          "type": "boolean"
+        },
+        "default_schema": {
+          "default": null,
+          "description": "Default schema for unqualified objects.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dialect": {
+          "default": "postgres",
+          "description": "Target dialect.",
+          "type": "string"
+        },
+        "schema": {
+          "default": null,
+          "description": "Single-file schema path relative to the project root.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schema_dir": {
+          "default": null,
+          "description": "Directory containing schema files.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Publication": {
+      "additionalProperties": false,
+      "description": "A publication.",
+      "properties": {
+        "all_tables": {
+          "default": null,
+          "description": "Publish all tables.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Publication name.",
+          "type": "string"
+        },
+        "publish": {
+          "default": [],
+          "description": "Published operations.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "publish_via_partition_root": {
+          "default": null,
+          "description": "Publish via partition root.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "tables": {
+          "default": [],
+          "description": "Published tables.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "RangeType": {
+      "additionalProperties": false,
+      "description": "A range type.",
+      "properties": {
+        "canonical": {
+          "default": null,
+          "description": "Canonical function.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "collation": {
+          "default": null,
+          "description": "Collation.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "multirange_type_name": {
+          "default": null,
+          "description": "Multirange type name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Type name.",
+          "type": "string"
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subtype": {
+          "description": "Subtype.",
+          "type": "string"
+        },
+        "subtype_diff": {
+          "default": null,
+          "description": "Subtype diff function.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subtype_opclass": {
+          "default": null,
+          "description": "Subtype operator class.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "subtype"
+      ],
+      "type": "object"
+    },
+    "Raw": {
+      "additionalProperties": false,
+      "description": "A raw SQL block.",
+      "properties": {
+        "dialects": {
+          "default": [],
+          "description": "Dialects this block applies to.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "down": {
+          "default": null,
+          "description": "DOWN SQL.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Block name.",
+          "type": "string"
+        },
+        "order": {
+          "default": null,
+          "description": "Ordering hint.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "transaction": {
+          "default": null,
+          "description": "Run outside a transaction.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "up": {
+          "description": "UP SQL.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "up"
+      ],
+      "type": "object"
+    },
+    "Reference": {
+      "additionalProperties": false,
+      "description": "A foreign-key reference.",
+      "properties": {
+        "column": {
+          "default": null,
+          "description": "Referenced column for single-column shorthand.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "columns": {
+          "default": [],
+          "description": "Referenced columns.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "match": {
+          "default": null,
+          "description": "MATCH mode.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "on_delete": {
+          "default": null,
+          "description": "ON DELETE action.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "on_update": {
+          "default": null,
+          "description": "ON UPDATE action.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "table": {
+          "description": "Table.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table"
+      ],
+      "type": "object"
+    },
+    "Role": {
+      "additionalProperties": false,
+      "description": "A role or group.",
+      "properties": {
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "connection_limit": {
+          "default": null,
+          "description": "Connection limit.",
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "createdb": {
+          "default": null,
+          "description": "Create databases.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "createrole": {
+          "default": null,
+          "description": "Create roles.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "inherit": {
+          "default": null,
+          "description": "Inherit privilege.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "login": {
+          "default": null,
+          "description": "Login privilege.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "member_of": {
+          "default": [],
+          "description": "Parent roles.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "Role name.",
+          "type": "string"
+        },
+        "password": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Secret"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Password or environment reference."
+        },
+        "replication": {
+          "default": null,
+          "description": "Replication.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "superuser": {
+          "default": null,
+          "description": "Superuser.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Scalar": {
+      "anyOf": [
+        {
+          "description": "Boolean.",
+          "type": "boolean"
+        },
+        {
+          "description": "Integer.",
+          "format": "int64",
+          "type": "integer"
+        },
+        {
+          "description": "Float.",
+          "format": "double",
+          "type": "number"
+        },
+        {
+          "description": "String.",
+          "type": "string"
+        }
+      ],
+      "description": "A TOML scalar used in option maps and partition bounds."
+    },
+    "SchemaDef": {
+      "additionalProperties": false,
+      "description": "A schema object.",
+      "properties": {
+        "authorization": {
+          "default": null,
+          "description": "Schema owner.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Schema name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Secret": {
+      "anyOf": [
+        {
+          "description": "Literal value.",
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/EnvSecret",
+          "description": "Environment variable reference."
+        }
+      ],
+      "description": "A literal secret or an environment variable reference."
+    },
+    "Sequence": {
+      "additionalProperties": false,
+      "description": "A standalone sequence.",
+      "properties": {
+        "cache": {
+          "default": null,
+          "description": "Cache size.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cycle": {
+          "default": null,
+          "description": "Cycle flag.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "increment": {
+          "default": null,
+          "description": "Increment.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "max": {
+          "default": null,
+          "description": "Maximum value.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "min": {
+          "default": null,
+          "description": "Minimum value.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Sequence name.",
+          "type": "string"
+        },
+        "owned_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OwnedBy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Column that owns the sequence."
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "start": {
+          "default": null,
+          "description": "Start value.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Statistics": {
+      "additionalProperties": false,
+      "description": "Extended statistics.",
+      "properties": {
+        "columns": {
+          "description": "Columns.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kinds": {
+          "default": [],
+          "description": "Statistics kinds.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "Statistics name.",
+          "type": "string"
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "table": {
+          "description": "Table name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "table",
+        "columns"
+      ],
+      "type": "object"
+    },
+    "StringOrReference": {
+      "anyOf": [
+        {
+          "description": "`references = \"table(column)\"`.",
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/Reference",
+          "description": "Structured reference."
+        }
+      ],
+      "description": "Column `references` shorthand."
+    },
+    "Subscription": {
+      "additionalProperties": false,
+      "description": "A subscription.",
+      "properties": {
+        "connection": {
+          "$ref": "#/$defs/Secret",
+          "description": "Connection string or environment reference."
+        },
+        "enabled": {
+          "default": null,
+          "description": "Enabled flag.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Subscription name.",
+          "type": "string"
+        },
+        "publications": {
+          "description": "Publications.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "connection",
+        "publications"
+      ],
+      "type": "object"
+    },
+    "Table": {
+      "additionalProperties": false,
+      "description": "A table.",
+      "properties": {
+        "access_method": {
+          "default": null,
+          "description": "Access method.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "column": {
+          "default": [],
+          "description": "Columns in declaration order.",
+          "items": {
+            "$ref": "#/$defs/Column"
+          },
+          "type": "array"
+        },
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "constraint": {
+          "default": [],
+          "description": "Table constraints.",
+          "items": {
+            "$ref": "#/$defs/Constraint"
+          },
+          "type": "array"
+        },
+        "force_row_level_security": {
+          "default": null,
+          "description": "Force row-level security.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "index": {
+          "default": [],
+          "description": "Indexes.",
+          "items": {
+            "$ref": "#/$defs/Index"
+          },
+          "type": "array"
+        },
+        "inherits": {
+          "default": [],
+          "description": "Parent tables.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "Table name.",
+          "type": "string"
+        },
+        "options": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Scalar"
+          },
+          "default": {},
+          "description": "Storage options.",
+          "type": "object"
+        },
+        "partition": {
+          "default": [],
+          "description": "Partitions.",
+          "items": {
+            "$ref": "#/$defs/Partition"
+          },
+          "type": "array"
+        },
+        "partition_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartitionBy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Partition strategy."
+        },
+        "primary_key": {
+          "default": null,
+          "description": "Primary-key columns.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "replica_identity": {
+          "default": null,
+          "description": "Replica identity.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "row_level_security": {
+          "default": null,
+          "description": "Enable row-level security.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tablespace": {
+          "default": null,
+          "description": "Tablespace.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unlogged": {
+          "default": null,
+          "description": "Create as unlogged.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "was": {
+          "default": null,
+          "description": "Previous table name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Trigger": {
+      "additionalProperties": false,
+      "description": "A trigger.",
+      "properties": {
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "constraint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TriggerConstraint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Constraint-trigger settings."
+        },
+        "events": {
+          "description": "Events.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "execute": {
+          "$ref": "#/$defs/TriggerExecute",
+          "description": "Executed function."
+        },
+        "for_each": {
+          "default": null,
+          "description": "Row or statement.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Trigger name.",
+          "type": "string"
+        },
+        "referencing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TriggerReferencing"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Transition tables."
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "table": {
+          "description": "Table name.",
+          "type": "string"
+        },
+        "timing": {
+          "description": "Timing.",
+          "type": "string"
+        },
+        "when": {
+          "default": null,
+          "description": "WHEN condition.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "table",
+        "timing",
+        "events",
+        "execute"
+      ],
+      "type": "object"
+    },
+    "TriggerConstraint": {
+      "additionalProperties": false,
+      "description": "Constraint trigger settings.",
+      "properties": {
+        "deferrable": {
+          "default": null,
+          "description": "Deferrable flag.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "initially_deferred": {
+          "default": null,
+          "description": "Initially deferred flag.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "TriggerExecute": {
+      "additionalProperties": false,
+      "description": "Trigger function invocation.",
+      "properties": {
+        "args": {
+          "default": [],
+          "description": "Function arguments.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "function": {
+          "description": "Function name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "function"
+      ],
+      "type": "object"
+    },
+    "TriggerReferencing": {
+      "additionalProperties": false,
+      "description": "Trigger transition tables.",
+      "properties": {
+        "new_table": {
+          "default": null,
+          "description": "New transition table.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "old_table": {
+          "default": null,
+          "description": "Old transition table.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "UniqueShorthand": {
+      "additionalProperties": false,
+      "description": "Inline unique settings.",
+      "properties": {
+        "name": {
+          "default": null,
+          "description": "Constraint name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nulls_not_distinct": {
+          "default": null,
+          "description": "Treat nulls as equal.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "View": {
+      "additionalProperties": false,
+      "description": "A view or materialized view.",
+      "properties": {
+        "check_option": {
+          "default": null,
+          "description": "Check option.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comment": {
+          "default": null,
+          "description": "Comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "definition": {
+          "description": "SELECT definition.",
+          "type": "string"
+        },
+        "index": {
+          "default": [],
+          "description": "Indexes (materialized views).",
+          "items": {
+            "$ref": "#/$defs/Index"
+          },
+          "type": "array"
+        },
+        "materialized": {
+          "default": null,
+          "description": "Materialized view.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "View name.",
+          "type": "string"
+        },
+        "options": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Scalar"
+          },
+          "default": {},
+          "description": "Storage options.",
+          "type": "object"
+        },
+        "schema": {
+          "default": null,
+          "description": "Schema.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "with_data": {
+          "default": null,
+          "description": "Populate materialized view with data.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "definition"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A parsed schema file. Directory mode merges several of these.",
+  "properties": {
+    "collation": {
+      "default": [],
+      "description": "Collations.",
+      "items": {
+        "$ref": "#/$defs/Collation"
+      },
+      "type": "array"
+    },
+    "composite": {
+      "default": [],
+      "description": "Composite types.",
+      "items": {
+        "$ref": "#/$defs/Composite"
+      },
+      "type": "array"
+    },
+    "default_privilege": {
+      "default": [],
+      "description": "Default privileges.",
+      "items": {
+        "$ref": "#/$defs/DefaultPrivilege"
+      },
+      "type": "array"
+    },
+    "domain": {
+      "default": [],
+      "description": "Domain types.",
+      "items": {
+        "$ref": "#/$defs/Domain"
+      },
+      "type": "array"
+    },
+    "enum": {
+      "default": [],
+      "description": "Enum types.",
+      "items": {
+        "$ref": "#/$defs/EnumDef"
+      },
+      "type": "array"
+    },
+    "extension": {
+      "default": [],
+      "description": "Extensions.",
+      "items": {
+        "$ref": "#/$defs/Extension"
+      },
+      "type": "array"
+    },
+    "function": {
+      "default": [],
+      "description": "Functions.",
+      "items": {
+        "$ref": "#/$defs/Function"
+      },
+      "type": "array"
+    },
+    "grant": {
+      "default": [],
+      "description": "Privilege grants.",
+      "items": {
+        "$ref": "#/$defs/Grant"
+      },
+      "type": "array"
+    },
+    "ignore": {
+      "default": [],
+      "description": "Managed-object exclusions.",
+      "items": {
+        "$ref": "#/$defs/Ignore"
+      },
+      "type": "array"
+    },
+    "policy": {
+      "default": [],
+      "description": "Row-level security policies.",
+      "items": {
+        "$ref": "#/$defs/Policy"
+      },
+      "type": "array"
+    },
+    "procedure": {
+      "default": [],
+      "description": "Procedures.",
+      "items": {
+        "$ref": "#/$defs/Procedure"
+      },
+      "type": "array"
+    },
+    "project": {
+      "$ref": "#/$defs/Project",
+      "default": {
+        "create_default_schema": false,
+        "default_schema": null,
+        "dialect": "postgres",
+        "schema": null,
+        "schema_dir": null
+      },
+      "description": "Project settings."
+    },
+    "publication": {
+      "default": [],
+      "description": "Logical replication publications.",
+      "items": {
+        "$ref": "#/$defs/Publication"
+      },
+      "type": "array"
+    },
+    "range": {
+      "default": [],
+      "description": "Range types.",
+      "items": {
+        "$ref": "#/$defs/RangeType"
+      },
+      "type": "array"
+    },
+    "raw": {
+      "default": [],
+      "description": "Raw SQL escape hatches.",
+      "items": {
+        "$ref": "#/$defs/Raw"
+      },
+      "type": "array"
+    },
+    "role": {
+      "default": [],
+      "description": "Roles and groups.",
+      "items": {
+        "$ref": "#/$defs/Role"
+      },
+      "type": "array"
+    },
+    "schema": {
+      "default": [],
+      "description": "Managed schemas.",
+      "items": {
+        "$ref": "#/$defs/SchemaDef"
+      },
+      "type": "array"
+    },
+    "sequence": {
+      "default": [],
+      "description": "Sequences.",
+      "items": {
+        "$ref": "#/$defs/Sequence"
+      },
+      "type": "array"
+    },
+    "statistics": {
+      "default": [],
+      "description": "Extended statistics.",
+      "items": {
+        "$ref": "#/$defs/Statistics"
+      },
+      "type": "array"
+    },
+    "subscription": {
+      "default": [],
+      "description": "Logical replication subscriptions.",
+      "items": {
+        "$ref": "#/$defs/Subscription"
+      },
+      "type": "array"
+    },
+    "table": {
+      "default": [],
+      "description": "Tables.",
+      "items": {
+        "$ref": "#/$defs/Table"
+      },
+      "type": "array"
+    },
+    "trigger": {
+      "default": [],
+      "description": "Triggers.",
+      "items": {
+        "$ref": "#/$defs/Trigger"
+      },
+      "type": "array"
+    },
+    "version": {
+      "default": 0,
+      "description": "DSL version. Must be `1`.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "view": {
+      "default": [],
+      "description": "Views and materialized views.",
+      "items": {
+        "$ref": "#/$defs/View"
+      },
+      "type": "array"
+    }
+  },
+  "title": "File",
+  "type": "object"
+}

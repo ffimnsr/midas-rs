@@ -103,6 +103,10 @@ midas prepare --schema schema.toml --path .
 midas prepare --check --schema schema.toml --path .
 ```
 
+The published DSL artifacts live in [`schemas/`](schemas):
+`schema.schema.json` for editor validation and `todo-app.toml` as a complete
+example schema.
+
 ### SQLx interoperability
 
 Midas can read and write SQLx migration files and adopt an existing SQLx

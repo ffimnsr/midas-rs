@@ -13,8 +13,10 @@ crates/midas/tests/fixtures/sqlx-prepare/.sqlx/
 !/README.md
 !/ISSUES.md
 !/docs/*.md
+!/schemas/README.md
 !/contrib/README.md
 !/contrib/todo-app/README.md
+!/contrib/todo-app-sqlite/README.md
 
 # The demo commits its schema state so `midas migrate dev` diffs cleanly.
 !contrib/todo-app/.midas/

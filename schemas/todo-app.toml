@@ -1,0 +1,106 @@
+version = 1
+
+[[enum]]
+schema = "public"
+name = "todo_status"
+values = [
+  "pending",
+  "in_progress",
+  "done",
+]
+
+[[table]]
+schema = "public"
+name = "projects"
+comment = "Projects group todos"
+primary_key = ["id"]
+
+[[table.column]]
+name = "id"
+type = "bigint"
+nullable = false
+identity = true
+
+[[table.column]]
+name = "name"
+type = "text"
+nullable = false
+unique = true
+
+[[table.column]]
+name = "created_at"
+type = "timestamptz"
+nullable = false
+
+[[table]]
+schema = "public"
+name = "todos"
+comment = "Demo todo items"
+primary_key = ["id"]
+
+[[table.index]]
+name = "todos_project_status_idx"
+columns = [
+  "project_id",
+  "status",
+]
+
+[[table.column]]
+name = "id"
+type = "bigint"
+nullable = false
+identity = true
+
+[[table.column]]
+name = "project_id"
+type = "bigint"
+nullable = false
+
+[table.column.references]
+column = "id"
+on_delete = "cascade"
+table = "projects"
+
+[[table.column]]
+name = "title"
+type = "text"
+nullable = false
+
+[[table.column]]
+name = "status"
+type = "todo_status"
+nullable = false
+
+[[table.column]]
+name = "priority"
+type = "smallint"
+nullable = false
+default = 3
+
+[[table.column]]
+name = "tags"
+type = "text[]"
+nullable = false
+
+[[table.column]]
+name = "metadata"
+type = "jsonb"
+nullable = true
+
+[[table.column]]
+name = "created_at"
+type = "timestamptz"
+nullable = false
+
+[[table.column]]
+name = "updated_at"
+type = "timestamptz"
+nullable = false
+
+[[table.constraint]]
+name = "todos_project_title_key"
+type = "unique"
+columns = [
+  "project_id",
+  "title",
+]

@@ -1,0 +1,19 @@
+# Midas project configuration for the SQLite demo.
+#
+# SQLite backends only use `metadata_table`; schema metadata names are ignored.
+
+[project]
+dialect = "sqlite"
+default_schema = "main"
+
+[database]
+url_env = "DATABASE_URL"
+metadata_table = "__schema_migrations"
+
+[migrations]
+dir = "migrations"
+transaction = "per-migration"
+
+[managed]
+schemas = ["main"]
+ignore_objects = []
