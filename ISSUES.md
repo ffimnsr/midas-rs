@@ -15,6 +15,9 @@
 - Phase 2 unlocks after Phase 1. Phase 4 unlocks after Phase 3. Phase 5 unlocks
   after Phase 3 and Phase 4. Phase 6 unlocks after Phase 3. Phase 7 can start after
   Phase 0 and grow as features land.
+- Phase 8 runs after Phases 3, 4, 5, and 6 have landed. It freezes the DSL v1 and
+  IR serialization contracts; do not start it while schema semantics are still
+  moving.
 - Each phase lists a **write scope**. Do not edit files outside it without
   coordinating with the owner of the other phase.
 - Every checked item must land with a test: unit, integration, snapshot, compile
@@ -56,7 +59,8 @@ Phase 0  Foundation & Shared Interfaces
    │      ├── Phase 4  Diff Engine
    │      │      └── Phase 5  Introspection & Shadow DB
    │      └── Phase 6  Codegen & Offline Metadata
-   └── Phase 7  Hardening, CI & Release Automation
+   ├── Phase 7  Hardening, CI & Release Automation
+   └── Phase 8  Schema DSL & IR Stability (after Phases 3–6)
 ```
 
 | Phase | Name | Depends on | Primary write scope |
@@ -69,6 +73,7 @@ Phase 0  Foundation & Shared Interfaces
 | 5 | Introspection & Shadow DB | 3, 4 | `crates/midas/src/schema/introspect/*`, `crates/midas-cli/src/commands/db_schema.rs` |
 | 6 | Codegen & Offline Metadata | 3 | `crates/midas/src/codegen/*`, `crates/midas/src/sqlx/offline.rs`, `crates/midas-cli/src/commands/generate.rs` |
 | 7 | Hardening, CI & Release Automation | 0 | `.github/workflows/*`, `ci/*`, `deny.toml`, integration tests, container/deb smoke tests |
+| 8 | Schema DSL & IR Stability | 3, 4, 5, 6 | `crates/midas-schema/src/schema/{ast,ir,state,format,mod}.rs`, `crates/midas-cli/src/commands/schema.rs`, `docs/*`, `schemas/*`, compatibility fixtures, CI |
 
 ---
 
@@ -1339,3 +1344,173 @@ Roadmap reference: WS6, M7; audit section 9.8.
 - AC-7.8 Windows CRLF checksums match LF checksums.
 - AC-7.9 Container, distroless, `.deb`, and `install.sh` smoke tests pass.
 - AC-7.10 No secret appears in logs or error messages in the redaction tests.
+
+---
+
+# Phase 8 — Schema DSL & IR Stability
+
+## Goals and overview
+
+Turn the implicit DSL and IR behavior into explicit, tested contracts. Today the
+TOML DSL enforces `version = 1`, the formatter and JSON Schema exist, and
+`.midas/state.json` serializes the IR. What is missing is a written compatibility
+policy, a state-format version, a frozen fixture set, and a clear boundary around
+the public IR types.
+
+IR stability in this phase means a **versioned serialized format with deterministic
+round-trip behavior**. It does not promise a stable Rust API for
+`midas_schema::schema::ir`; that module remains internal until after 1.0.
+
+Contract by surface:
+
+| Surface | Target |
+| --- | --- |
+| `schema.toml` v1 | Stable authoring contract. |
+| Canonical TOML output | Stable, idempotent, LF, platform-independent. |
+| `schemas/schema.schema.json` | Stable editor contract with `$id` and DSL version marker. |
+| `.midas/state.json` | Versioned internal format with an upgrade path. |
+| Serialized IR | Stable for a given `state_version`. |
+| `midas_schema::schema::ir` Rust types | Internal; no public API guarantee. |
+| `schema validate --json` | Stable diagnostic shape. |
+
+Roadmap reference: `docs/roadmap.md` section 9.6. This phase closes the open
+"DSL versioning and backward-compatibility policy" item.
+
+## Rules
+
+- `version = 1` is a compatibility boundary. Within v1, changes must be additive
+  and optional: new fields use serde defaults; existing fields keep their meaning.
+- A breaking syntax or semantic change requires `version = 2` with a documented
+  upgrade path. Never silently change v1 meaning.
+- The DSL `version` and the state `state_version` are independent. Do not overload
+  one for the other.
+- IR stability covers serialized shape and round-trip behavior, not Rust API shape.
+- The canonical formatter must not silently discard comments. Either preserve them
+  or fail with an actionable diagnostic before losing them.
+- Canonical TOML and JSON Schema are contracts. Any change updates the committed
+  artifacts, fixtures, and snapshots in the same change.
+- Keep TOML as the only authoring format. Do not add YAML, JSON, Lua, Starlark, or
+  runtime-computed schemas while stabilizing v1.
+- Compatibility claims require a fixture or CI gate. Prose alone is not proof.
+
+## Work items
+
+### 8.1 Compatibility policy and documentation
+
+- [ ] Add `docs/stability.md` defining the contract for every schema-layer surface.
+  - [ ] Table of stable versus internal surfaces, including CLI JSON output and
+        migration file format.
+  - [ ] Additive-change rule for v1: optional fields only, unknown fields remain
+        errors, existing semantics do not move.
+  - [ ] `version = 2` trigger list and the required upgrade-guide structure.
+  - [ ] Deprecation policy for fields and CLI behavior, including the minimum
+        warning window before removal.
+  - [ ] State format upgrade path: read old versions, reject newer versions, never
+        silently rewrite an unsupported snapshot.
+  - [ ] Explicit statement that `midas_schema::schema::ir` is not a public API.
+- [ ] Update `docs/dsl.md` status from proposal to implemented, state the v1
+      contract, and link the stability policy.
+- [ ] Update `docs/roadmap.md` section 9.6 to reference this phase and tick the
+      versioning/policy items when complete.
+- [ ] Link the policy from `README.md` and `schemas/README.md`.
+
+### 8.2 DSL v1 golden fixtures
+
+- [ ] Add `crates/midas-schema/tests/fixtures/dsl/v1/` with fixtures covering every
+      top-level object kind and common shorthand forms.
+- [ ] Add a compatibility suite that loads each fixture and asserts:
+  - [ ] parse and validate succeed;
+  - [ ] `format(parse(x)) == format(x)` and a second format is byte-identical;
+  - [ ] `parse(format(x))` resolves to the same IR as `parse(x)`;
+  - [ ] `schema sql` emitted twice is byte-identical;
+  - [ ] JSON Schema validation succeeds.
+- [ ] Add negative compatibility tests:
+  - [ ] missing `version` is rejected;
+  - [ ] `version = 2` returns `Error::Unsupported`;
+  - [ ] unknown fields still fail with the field name and line;
+  - [ ] missing optional fields receive documented defaults.
+- [ ] Add a multi-file fixture proving deterministic merge order and duplicate
+      rejection across files.
+- [ ] Add a fixture with comments proving the formatter comment policy.
+
+### 8.3 State format version
+
+- [ ] Add `state_version: u32` and a `STATE_FORMAT_VERSION` constant to
+      `crates/midas-schema/src/schema/state.rs`.
+- [ ] Serialize `state_version` in `.midas/state.json` without changing
+      `schema_hash` semantics.
+- [ ] Treat a missing `state_version` as `1` so pre-stability snapshots still load.
+- [ ] Reject `state_version` newer than the binary supports with
+      `Error::Unsupported` and an actionable message.
+- [ ] Keep corrupt JSON and hash mismatch checks fail-closed.
+- [ ] Add tests for:
+  - [ ] current-version round-trip;
+  - [ ] missing `state_version` legacy load;
+  - [ ] unsupported newer version rejection;
+  - [ ] hash mismatch rejection;
+  - [ ] state round-trip produces an empty diff.
+- [ ] Add a checked-in v1 state fixture and update `contrib/todo-app/.midas/state.json`
+      to the versioned shape.
+- [ ] Document the state format and upgrade procedure in `docs/stability.md`.
+
+### 8.4 IR boundary and serialized shape
+
+- [ ] Mark every exported IR struct and enum `#[non_exhaustive]` and add module
+      documentation that the Rust API is internal.
+- [ ] Route CLI state needs through `schema` helpers instead of constructing IR
+      structs directly, so `#[non_exhaustive]` is honest.
+- [ ] Add a test proving serialized IR round-trips and produces an empty diff.
+- [ ] Add a test proving serialized IR field order and map order are deterministic.
+- [ ] Add a test that an unknown IR field or missing required IR field fails with a
+      schema error, not a panic or silent default.
+- [ ] If public IR remains reachable, add a `cargo semver-checks` gate; otherwise
+      document that the IR is excluded from the semver surface.
+
+### 8.5 Formatter and JSON Schema freeze
+
+- [ ] Decide and implement the formatter comment policy: preserve comments in the
+      canonical writer, or reject formatting when comments would be dropped.
+      Silent loss is not acceptable.
+- [ ] Freeze canonical key order per object kind and snapshot every fixture.
+- [ ] Freeze array order rules: preserve declaration order for columns, enum
+      values, index columns, and partitions; sort only where the DSL defines a
+      canonical set.
+- [ ] Assert LF line endings, two-space indentation, and exactly one trailing
+      newline for every fixture.
+- [ ] Add `$id` and an `x-midas-dsl-version: 1` marker to the generated JSON Schema.
+- [ ] Add a deterministic-generation test: `schema json-schema` twice is
+      byte-identical and matches `schemas/schema.schema.json`.
+- [ ] Validate every v1 fixture, `schemas/todo-app.toml`, and the demo schema
+      against `schemas/schema.schema.json`.
+- [ ] Add `schema format --check` coverage for every fixture and published schema.
+
+### 8.6 CI compatibility gate
+
+- [ ] Add a `schema-compat` CI job that runs the v1 fixture suite, state version
+      tests, formatter snapshots, and JSON Schema validation.
+- [ ] Add a CI step that regenerates `schemas/schema.schema.json` and fails on drift.
+- [ ] Add a CI step that runs `midas schema validate --json` against every v1
+      fixture and compares the JSON shape snapshot.
+- [ ] Add a CI step that runs `midas schema format --check` against every fixture
+      and published schema.
+- [ ] Keep the gate in the default CI path so DSL changes cannot merge without it.
+
+## Acceptance criteria
+
+- AC-8.1 Every v1 DSL fixture parses, validates, formats idempotently, and emits
+  byte-identical SQL across repeated runs.
+- AC-8.2 `version = 2` is rejected with `Error::Unsupported`; missing `version` and
+  unknown fields remain hard errors.
+- AC-8.3 `.midas/state.json` carries `state_version`; legacy snapshots without it
+  load as version 1; newer versions are rejected without rewriting the file.
+- AC-8.4 Serialized IR round-trips deterministically and produces an empty diff;
+  the Rust IR surface is documented as internal and protected with
+  `#[non_exhaustive]`.
+- AC-8.5 The formatter never loses comments silently and every v1 fixture has a
+  stable canonical snapshot.
+- AC-8.6 `schemas/schema.schema.json` carries `$id` and a DSL version marker,
+  validates every v1 fixture, and is generated deterministically.
+- AC-8.7 `docs/stability.md`, `docs/dsl.md`, `docs/roadmap.md`, `README.md`, and
+  `schemas/README.md` describe the same stable/internal boundary.
+- AC-8.8 The `schema-compat` CI job fails when fixtures, state format, formatter
+  output, or published JSON Schema drift.
