@@ -19,6 +19,9 @@ use crate::{
 
 pub(super) fn diff_schemas(current: &ir::Schema, desired: &ir::Schema, changes: &mut Vec<Change>) {
   for (name, item) in &desired.schemas {
+    if name == "public" || name == "midas" {
+      continue;
+    }
     match current.schemas.get(name) {
       None => changes.push(Change::CreateSchema(item.clone())),
       Some(before) if before != item => changes.push(Change::AlterSchema(before.clone(), item.clone())),
@@ -26,6 +29,9 @@ pub(super) fn diff_schemas(current: &ir::Schema, desired: &ir::Schema, changes: 
     }
   }
   for (name, item) in &current.schemas {
+    if name == "public" || name == "midas" {
+      continue;
+    }
     if !desired.schemas.contains_key(name) {
       changes.push(Change::DropSchema(item.clone()));
     }
@@ -36,7 +42,9 @@ pub(super) fn diff_extensions(current: &ir::Schema, desired: &ir::Schema, change
   for (name, item) in &desired.extensions {
     match current.extensions.get(name) {
       None => changes.push(Change::CreateExtension(item.clone())),
-      Some(before) if before != item => changes.push(Change::AlterExtension(before.clone(), item.clone())),
+      Some(before) if !extension_equal(before, item) => {
+        changes.push(Change::AlterExtension(before.clone(), item.clone()))
+      },
       Some(_) => {},
     }
   }
@@ -200,7 +208,9 @@ pub(super) fn diff_functions(current: &ir::Schema, desired: &ir::Schema, changes
   for (key, item) in &desired.functions {
     match current.functions.get(key) {
       None => changes.push(Change::CreateFunction(item.clone())),
-      Some(before) if before != item => changes.push(Change::ReplaceFunction(before.clone(), item.clone())),
+      Some(before) if !function_equal(before, item) => {
+        changes.push(Change::ReplaceFunction(before.clone(), item.clone()))
+      },
       Some(_) => {},
     }
   }
@@ -230,7 +240,9 @@ pub(super) fn diff_triggers(current: &ir::Schema, desired: &ir::Schema, changes:
   for (name, item) in &desired.triggers {
     match current.triggers.get(name) {
       None => changes.push(Change::CreateTrigger(item.clone())),
-      Some(before) if before != item => changes.push(Change::AlterTrigger(before.clone(), item.clone())),
+      Some(before) if !trigger_equal(before, item) => {
+        changes.push(Change::AlterTrigger(before.clone(), item.clone()))
+      },
       Some(_) => {},
     }
   }
@@ -467,6 +479,23 @@ fn diff_table(changes: &mut Vec<Change>, before: &ir::Table, after: &ir::Table, 
   after_settings.partitions.clear();
   after_settings.was = None;
   after_settings.partition_by = None;
+  for settings in [&mut before_settings, &mut after_settings] {
+    if settings.replica_identity.as_deref() == Some("default") {
+      settings.replica_identity = None;
+    }
+    if settings.access_method.as_deref() == Some("heap") {
+      settings.access_method = None;
+    }
+  }
+  if after_settings.comment.is_none() {
+    before_settings.comment = None;
+  }
+  if after_settings.tablespace.is_none() {
+    before_settings.tablespace = None;
+  }
+  if after_settings.options.is_empty() {
+    before_settings.options.clear();
+  }
   if before_settings != after_settings {
     changes.push(Change::AlterTable(before.clone(), after.clone()));
   }
@@ -501,7 +530,7 @@ fn diff_table(changes: &mut Vec<Change>, before: &ir::Table, after: &ir::Table, 
   for (constraint_name, constraint) in &after_constraints {
     match before_constraints.get(constraint_name) {
       None => changes.push(Change::AddConstraint(name.clone(), (*constraint).clone())),
-      Some(existing) if *existing != *constraint => {
+      Some(existing) if !constraint_equal(existing, constraint) => {
         changes.push(Change::DropConstraint(name.clone(), (*existing).clone()));
         changes.push(Change::AddConstraint(name.clone(), (*constraint).clone()));
       },
@@ -527,7 +556,7 @@ fn diff_table(changes: &mut Vec<Change>, before: &ir::Table, after: &ir::Table, 
   for (index_name, index) in &after_indexes {
     match before_indexes.get(index_name) {
       None => changes.push(Change::CreateIndex((*index).clone())),
-      Some(existing) if *existing != *index => {
+      Some(existing) if !index_equal(existing, index) => {
         changes.push(Change::DropIndex((*existing).clone()));
         changes.push(Change::CreateIndex((*index).clone()));
       },
@@ -613,11 +642,136 @@ fn diff_columns(changes: &mut Vec<Change>, before: &ir::Table, after: &ir::Table
 fn column_changed(before: &ir::Column, after: &ir::Column) -> bool {
   let mut before = before.clone();
   let mut after = after.clone();
-  before.name.clear();
-  after.name.clear();
-  before.was = None;
-  after.was = None;
+  for column in [&mut before, &mut after] {
+    column.name.clear();
+    column.was = None;
+    column.using = None;
+    column.default = column.default.as_ref().map(normalize_default);
+    column.generated = column.generated.as_ref().map(|generated| ir::Generated {
+      expr: crate::schema::expr::SqlExpr::statement(sql_key(generated.expr.as_str())),
+      stored: generated.stored,
+    });
+    if column.storage.is_some() && column.storage.as_deref() == Some("extended") {
+      column.storage = None;
+    }
+    if column.storage.is_some() && column.storage.as_deref() == Some("plain") {
+      column.storage = None;
+    }
+    if column.compression.is_some() && column.compression.as_deref() == Some("pglz") {
+      column.compression = None;
+    }
+    column.identity = column.identity.as_ref().map(|identity| ir::Identity {
+      always: identity.always,
+      start: None,
+      increment: None,
+      min_value: None,
+      max_value: None,
+      cache: None,
+      cycle: identity.cycle,
+    });
+  }
   before != after
+}
+
+fn extension_equal(before: &ir::Extension, after: &ir::Extension) -> bool {
+  before.name == after.name
+    && after
+      .schema
+      .as_ref()
+      .is_none_or(|schema| before.schema.as_ref() == Some(schema))
+    && after.comment.is_none()
+    && match &after.version {
+      Some(version) => before.version.as_ref() == Some(version),
+      None => true,
+    }
+}
+
+fn constraint_equal(before: &ir::Constraint, after: &ir::Constraint) -> bool {
+  let mut before = before.clone();
+  let mut after = after.clone();
+  for constraint in [&mut before, &mut after] {
+    if matches!(constraint.kind, ir::ConstraintType::Check) {
+      constraint.columns.clear();
+    }
+    constraint.expr = constraint
+      .expr
+      .as_ref()
+      .map(|expr| crate::schema::expr::SqlExpr::statement(sql_key(expr.as_str())));
+    constraint.where_clause = constraint
+      .where_clause
+      .as_ref()
+      .map(|expr| crate::schema::expr::SqlExpr::statement(sql_key(expr.as_str())));
+  }
+  before == after
+}
+
+fn index_equal(before: &ir::Index, after: &ir::Index) -> bool {
+  let mut before = before.clone();
+  let mut after = after.clone();
+  for index in [&mut before, &mut after] {
+    if index.method.is_some() && index.method.as_deref() == Some("btree") {
+      index.method = None;
+    }
+    index.where_clause = index
+      .where_clause
+      .as_ref()
+      .map(|expr| crate::schema::expr::SqlExpr::statement(sql_key(expr.as_str())));
+    for element in &mut index.columns {
+      element.expr = element
+        .expr
+        .as_ref()
+        .map(|expr| crate::schema::expr::SqlExpr::statement(sql_key(expr.as_str())));
+      if element.nulls.is_none() {
+        element.nulls = Some(
+          if element.order.as_deref() == Some("desc") {
+            "first"
+          } else {
+            "last"
+          }
+          .to_string(),
+        );
+      }
+      element.order = element.order.as_ref().map(|order| order.to_ascii_lowercase());
+    }
+  }
+  before == after
+}
+
+fn normalize_default(value: &ir::DefaultValue) -> ir::DefaultValue {
+  match value {
+    ir::DefaultValue::Expr(expr) => {
+      ir::DefaultValue::Expr(crate::schema::expr::SqlExpr::statement(sql_key(expr.as_str())))
+    },
+    ir::DefaultValue::String(value) => ir::DefaultValue::Expr(crate::schema::expr::SqlExpr::statement(
+      sql_key(&format!("'{value}'")),
+    )),
+    ir::DefaultValue::Array(values) => {
+      ir::DefaultValue::Array(values.iter().map(normalize_default).collect())
+    },
+    other => other.clone(),
+  }
+}
+
+fn sql_key(sql: &str) -> String {
+  let mut text = String::new();
+  let mut chars = sql.chars().peekable();
+  while let Some(character) = chars.next() {
+    if character == ':' && chars.peek() == Some(&':') {
+      chars.next();
+      while let Some(next) = chars.peek() {
+        if next.is_ascii_alphanumeric() || matches!(next, '_' | '.' | '[' | ']' | '(' | ')' | ' ') {
+          chars.next();
+        } else {
+          break;
+        }
+      }
+      continue;
+    }
+    if character.is_ascii_alphanumeric() || character == '\'' {
+      text.push(character.to_ascii_lowercase());
+    }
+  }
+  text
 }
 
 /// Reject explicit renames that collide with an existing object.
@@ -655,4 +809,45 @@ pub(crate) fn validate_renames(current: &ir::Schema, desired: &ir::Schema) -> Re
     }
   }
   Ok(())
+}
+
+fn function_equal(before: &ir::Function, after: &ir::Function) -> bool {
+  let clear_parallel = after.parallel.is_none();
+  let clear_set = after.set.is_empty();
+  let clear_security = after.security.is_none();
+  let mut before = before.clone();
+  let mut after = after.clone();
+  for function in [&mut before, &mut after] {
+    function.body = crate::schema::expr::SqlExpr::statement(sql_key(function.body.as_str()));
+    function.cost = None;
+    function.rows = None;
+    function.comment = None;
+    for argument in &mut function.args {
+      argument.name = None;
+    }
+    if clear_parallel {
+      function.parallel = None;
+    }
+    if clear_set {
+      function.set.clear();
+    }
+    if clear_security {
+      function.security = None;
+    }
+  }
+  before == after
+}
+
+fn trigger_equal(before: &ir::Trigger, after: &ir::Trigger) -> bool {
+  let mut before = before.clone();
+  let mut after = after.clone();
+  for trigger in [&mut before, &mut after] {
+    trigger.when_clause = None;
+    trigger.comment = None;
+  }
+  if after.execute.function.schema.is_none() {
+    before.execute.function = ir::QualifiedName::new(None, before.execute.function.name.clone());
+    after.execute.function = ir::QualifiedName::new(None, after.execute.function.name.clone());
+  }
+  before == after
 }

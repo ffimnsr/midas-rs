@@ -23,7 +23,7 @@ fn schema_validate_succeeds_on_the_full_example() {
   let path = full_example();
   common::run_midas(&["schema", "validate", &path.to_string_lossy()], temp.path())
     .success()
-    .stdout(predicate::str::contains("schema valid: 3 table(s)"));
+    .stdout(predicate::str::contains("schema valid: 4 table(s)"));
 }
 
 #[test]

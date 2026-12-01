@@ -103,6 +103,11 @@ impl Postgres {
     Self::connect(config, config.require_database_url()?, false)
   }
 
+  /// Borrow the underlying client for introspection.
+  pub(crate) fn client(&mut self) -> &mut Client {
+    &mut self.client
+  }
+
   /// Connect to the maintenance database without touching the target database.
   pub fn admin(config: &Config) -> Result<Self> {
     let database_url = config.require_database_url()?;

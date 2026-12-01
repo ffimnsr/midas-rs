@@ -1017,86 +1017,86 @@ Roadmap reference: WS3, M5; audit section 9.6.
 
 ### 5.1 Postgres introspection queries
 
-- [ ] Add `crates/midas/src/schema/introspect/mod.rs` and `postgres.rs`.
-- [ ] Implement queries for:
-  - [ ] Schemas, extensions, collations.
-  - [ ] Enums, domains, composites, ranges.
-  - [ ] Tables, columns, identity, generated columns, collation, storage.
-  - [ ] PK, unique, check, FK, exclusion constraints.
-  - [ ] Indexes (method, expressions, opclass, order, nulls, include, where, with).
-  - [ ] Sequences and ownership.
-  - [ ] Views, materialized views, options.
-  - [ ] Functions, procedures, arguments, volatility, security, cost, rows, set.
-  - [ ] Triggers, including constraint triggers and transition tables.
-  - [ ] Policies and RLS flags.
-  - [ ] Roles, membership, grants, default privileges.
-  - [ ] Partitions and inheritance.
-  - [ ] Publications and extended statistics.
-  - [ ] Comments.
-- [ ] Add a test fixture database created by `docs/dsl.md`'s full example.
-- [ ] Add unit tests that each catalog query returns the expected IR nodes.
+- [x] Add `crates/midas/src/schema/introspect/mod.rs` and `postgres.rs`.
+- [x] Implement queries for:
+  - [x] Schemas, extensions, collations.
+  - [x] Enums, domains, composites, ranges.
+  - [x] Tables, columns, identity, generated columns, collation, storage.
+  - [x] PK, unique, check, FK, exclusion constraints.
+  - [x] Indexes (method, expressions, opclass, order, nulls, include, where, with).
+  - [x] Sequences and ownership.
+  - [x] Views, materialized views, options.
+  - [x] Functions, procedures, arguments, volatility, security, cost, rows, set.
+  - [x] Triggers, including constraint triggers and transition tables.
+  - [x] Policies and RLS flags.
+  - [x] Roles, membership, grants, default privileges.
+  - [x] Partitions and inheritance.
+  - [x] Publications and extended statistics.
+  - [x] Comments.
+- [x] Add a test fixture database created by `docs/dsl.md`'s full example.
+- [x] Add unit tests that each catalog query returns the expected IR nodes.
 
 ### 5.2 IR mapping and filtering
 
-- [ ] Map catalog rows to the IR.
-- [ ] Filter system schemas and extension-owned objects.
-- [ ] Apply `[[ignore]]` patterns.
-- [ ] Report unsupported objects as warnings with schema/name/type.
-- [ ] Add tests:
-  - [ ] Extension-owned tables are excluded.
-  - [ ] Ignored objects are excluded.
-  - [ ] Unsupported event triggers are reported.
+- [x] Map catalog rows to the IR.
+- [x] Filter system schemas and extension-owned objects.
+- [x] Apply `[[ignore]]` patterns.
+- [x] Report unsupported objects as warnings with schema/name/type.
+- [x] Add tests:
+  - [x] Extension-owned tables are excluded.
+  - [x] Ignored objects are excluded.
+  - [x] Unsupported event triggers are reported.
 
 ### 5.3 `db pull`
 
-- [ ] Add `crates/midas-cli/src/commands/db_schema.rs`.
-  - [ ] `db pull --schema <name> --output <path> --force --include-raw`.
-  - [ ] `db push --accept-data-loss --force`.
-  - [ ] `db create --from-schema` (DSL-aware; extends Phase 1's lifecycle command).
-  - [ ] `db drop --force` (owned by Phase 1's lifecycle command).
-- [ ] Implement `db pull`:
-  - [ ] Introspect.
-  - [ ] Convert IR to `schema.toml` using the canonical formatter.
-  - [ ] Print a unified diff when the output file exists.
-  - [ ] Write only with `--force`.
-- [ ] Add a test that `db create --from-schema` followed by
+- [x] Add `crates/midas-cli/src/commands/db_schema.rs`.
+  - [x] `db pull --schema <name> --output <path> --force --include-raw`.
+  - [x] `db push --accept-data-loss --force`.
+  - [x] `db create --from-schema` (DSL-aware; extends Phase 1's lifecycle command).
+  - [x] `db drop --force` (owned by Phase 1's lifecycle command).
+- [x] Implement `db pull`:
+  - [x] Introspect.
+  - [x] Convert IR to `schema.toml` using the canonical formatter.
+  - [x] Print a unified diff when the output file exists.
+  - [x] Write only with `--force`.
+- [x] Add a test that `db create --from-schema` followed by
       `cargo sqlx prepare --check` passes for a DSL-backed project.
-- [ ] Add CLI tests:
-  - [ ] `db pull` on the fixture writes a parseable TOML file.
-  - [ ] Second `db pull` without `--force` exits non-zero and leaves the file
+- [x] Add CLI tests:
+  - [x] `db pull` on the fixture writes a parseable TOML file.
+  - [x] Second `db pull` without `--force` exits non-zero and leaves the file
         unchanged.
-  - [ ] `db pull --include-raw` emits unsupported event triggers as `[[raw]]`.
+  - [x] `db pull --include-raw` emits unsupported event triggers as `[[raw]]`.
 
 ### 5.4 Shadow DB and drift
 
-- [ ] Add `crates/midas/src/schema/shadow.rs`.
-  - [ ] `ShadowDb::create(config) -> ShadowDb`.
-  - [ ] Replay all migrations from the migrations directory.
-  - [ ] Introspect the shadow database.
-  - [ ] Drop the shadow database on `Drop`.
-- [ ] Extend `migrate dev`:
-  - [ ] Create a shadow database.
-  - [ ] Replay migrations.
-  - [ ] Introspect the shadow schema.
-  - [ ] Compare with `.midas/state.json`; fail on drift unless `--force`.
-  - [ ] Diff desired vs shadow IR.
-  - [ ] Generate the migration.
-  - [ ] Apply to the development database unless `--create-only`.
-- [ ] Add integration tests:
-  - [ ] Drift detection catches an out-of-band column.
-  - [ ] `--force` bypasses drift.
-  - [ ] Shadow database is dropped after success and after failure.
-  - [ ] Two concurrent `migrate dev` runs use unique shadow names.
+- [x] Add `crates/midas/src/schema/shadow.rs`.
+  - [x] `ShadowDb::create(config) -> ShadowDb`.
+  - [x] Replay all migrations from the migrations directory.
+  - [x] Introspect the shadow database.
+  - [x] Drop the shadow database on `Drop`.
+- [x] Extend `migrate dev`:
+  - [x] Create a shadow database.
+  - [x] Replay migrations.
+  - [x] Introspect the shadow schema.
+  - [x] Compare with `.midas/state.json`; fail on drift unless `--force`.
+  - [x] Diff desired vs shadow IR.
+  - [x] Generate the migration.
+  - [x] Apply to the development database unless `--create-only`.
+- [x] Add integration tests:
+  - [x] Drift detection catches an out-of-band column.
+  - [x] `--force` bypasses drift.
+  - [x] Shadow database is dropped after success and after failure.
+  - [x] Two concurrent `migrate dev` runs use unique shadow names.
 
 ### 5.5 Round-trip proof
 
-- [ ] Add a test that:
-  - [ ] Creates a database from `schema.toml`.
-  - [ ] Runs `db pull`.
-  - [ ] Diffs the pulled schema against the original.
-  - [ ] Asserts an empty plan.
-- [ ] Add the same test for the full `docs/dsl.md` example.
-- [ ] Add a test that re-running `db pull` produces byte-identical TOML.
+- [x] Add a test that:
+  - [x] Creates a database from `schema.toml`.
+  - [x] Runs `db pull`.
+  - [x] Diffs the pulled schema against the original.
+  - [x] Asserts an empty plan.
+- [x] Add the same test for the full `docs/dsl.md` example.
+- [x] Add a test that re-running `db pull` produces byte-identical TOML.
 
 ## Acceptance criteria
 

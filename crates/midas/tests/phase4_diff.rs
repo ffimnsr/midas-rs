@@ -96,7 +96,7 @@ alter table "public"."widget" add constraint "widget_email_check" check (length(
 
 alter table "public"."widget" add constraint "widget_email_key" unique ("email");
 
-create index "public"."widget_email_idx" on "public"."widget" ("email");
+create index "widget_email_idx" on "public"."widget" ("email");
 
 -- !DOWN
 drop index if exists "public"."widget_email_idx";

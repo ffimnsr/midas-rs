@@ -65,6 +65,7 @@ pub fn create_from_empty(schema: &ir::Schema) -> String {
   }
 
   emit_schemas(&mut out, schema);
+  emit_roles(&mut out, schema);
   emit_extensions(&mut out, schema);
   emit_collations(&mut out, schema);
   emit_enums(&mut out, schema);
@@ -78,7 +79,6 @@ pub fn create_from_empty(schema: &ir::Schema) -> String {
   emit_procedures(&mut out, schema);
   emit_triggers(&mut out, schema);
   emit_policies(&mut out, schema);
-  emit_roles(&mut out, schema);
   emit_grants(&mut out, schema);
   emit_default_privileges(&mut out, schema);
   emit_publications(&mut out, schema);

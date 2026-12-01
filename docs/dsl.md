@@ -520,6 +520,12 @@ nullable = false
 default = { expr = "current_timestamp" }
 
 [[table.column]]
+name = "created_at"
+type = "timestamptz"
+nullable = false
+default = { expr = "current_timestamp" }
+
+[[table.column]]
 name = "fts"
 type = "tsvector"
 generated = { expr = "to_tsvector('english', title || ' ' || description)", stored = true }
@@ -754,6 +760,14 @@ Diff behavior:
 ```toml
 [[function]]
 schema = "app"
+name = "current_user_id"
+returns = "bigint"
+language = "sql"
+volatility = "stable"
+body = "select null::bigint"
+
+[[function]]
+schema = "app"
 name = "is_org_member"
 args = [
   { name = "org_id", type = "bigint" },
@@ -831,6 +845,29 @@ Enable RLS at the table level:
 ```toml
 [[table]]
 schema = "app"
+name = "organization_members"
+primary_key = ["organization_id", "user_id"]
+
+[[table.column]]
+name = "organization_id"
+type = "bigint"
+nullable = false
+references = { schema = "app", table = "organizations", on_delete = "cascade" }
+
+[[table.column]]
+name = "user_id"
+type = "bigint"
+nullable = false
+references = { schema = "app", table = "users", on_delete = "cascade" }
+
+[[table.column]]
+name = "role"
+type = "text"
+nullable = false
+default = "member"
+
+[[table]]
+schema = "app"
 name = "jobs"
 row_level_security = true
 force_row_level_security = false
@@ -864,6 +901,11 @@ the emitted policy.
 ### 6.19 Roles, grants, and default privileges
 
 ```toml
+[[role]]
+name = "authenticated"
+login = false
+inherit = true
+
 [[role]]
 name = "app_reader"
 login = false
@@ -986,6 +1028,9 @@ dialects = ["postgres"]
 transaction = false
 order = 100
 up = """
+create or replace function pgrst_ddl_watch() returns event_trigger
+language plpgsql as $$ begin end; $$;
+
 create event trigger pgrst_ddl_watch
   on ddl_command_end
   execute procedure pgrst_ddl_watch();

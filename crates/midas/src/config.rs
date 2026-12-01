@@ -99,6 +99,8 @@ pub struct Config {
   pub application_name: String,
   /// Optional search path applied after connecting.
   pub search_path: Option<String>,
+  /// Objects midas is allowed to manage.
+  pub managed: ManagedConfig,
 }
 
 impl Default for Config {
@@ -117,6 +119,7 @@ impl Default for Config {
       tls: TlsMode::default(),
       application_name: "midas".to_string(),
       search_path: None,
+      managed: ManagedConfig::default(),
     }
   }
 }
@@ -395,6 +398,7 @@ impl Config {
     if let Some(transaction) = file.migrations.transaction {
       self.transaction = transaction;
     }
+    self.managed = file.managed.clone();
   }
 
   fn apply_env(&mut self, env: &dyn EnvSource, file: Option<&MidasConfig>) -> Result<()> {

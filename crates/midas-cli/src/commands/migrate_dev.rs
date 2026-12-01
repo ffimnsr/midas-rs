@@ -59,6 +59,12 @@ pub fn dev_command() -> Command {
         .action(clap::ArgAction::SetTrue),
     )
     .arg(
+      Arg::new("force")
+        .long("force")
+        .help("Ignore drift between the state snapshot and the shadow database")
+        .action(clap::ArgAction::SetTrue),
+    )
+    .arg(
       Arg::new("accept-data-loss")
         .long("accept-data-loss")
         .help("Allow destructive or irreversible changes")
@@ -127,9 +133,46 @@ fn dev(matches: &ArgMatches, context: &Context) -> Result<()> {
     .map(PathBuf::from)
     .unwrap_or_else(state::default_path);
   let desired = schema::load_ir(schema_path)?;
-  let current = state::read_optional(&state_path)?
-    .map(|snapshot| snapshot.schema)
+  let snapshot = state::read_optional(&state_path)?;
+  let mut current = snapshot
+    .as_ref()
+    .map(|snapshot| snapshot.schema.clone())
     .unwrap_or_else(ir::Schema::default);
+  let create_only = matches.get_flag("create-only");
+  let _shadow = if !create_only && !context.dry_run && is_postgres(context)? {
+    let shadow = schema::shadow::ShadowDb::create(&context.config)?;
+    shadow.replay()?;
+    let shadow_schema = schema::introspect::introspect_with(
+      &shadow.config(),
+      &context.config.managed.schemas,
+      &context.config.managed.ignore_objects,
+      false,
+    )?
+    .schema;
+    let live_schema = schema::introspect::introspect_with(
+      &context.config,
+      &context.config.managed.schemas,
+      &context.config.managed.ignore_objects,
+      false,
+    )?
+    .schema;
+    let drift = Plan::between(&live_schema, &shadow_schema);
+    if !drift.is_empty() && !matches.get_flag("force") {
+      let summary = drift
+        .changes()
+        .iter()
+        .map(|change| change.summary())
+        .collect::<Vec<_>>()
+        .join("; ");
+      anyhow::bail!(
+        "drift detected between the live database and the shadow database: {summary}; pass --force to ignore"
+      );
+    }
+    current = shadow_schema;
+    Some(shadow)
+  } else {
+    None
+  };
   let plan = Plan::try_between(&current, &desired)?;
 
   if plan.is_empty() {
@@ -187,7 +230,7 @@ fn dev(matches: &ArgMatches, context: &Context) -> Result<()> {
     plan.changes().len()
   );
 
-  if matches.get_flag("create-only") {
+  if create_only {
     if matches.get_flag("json") {
       println!(
         "{}",
@@ -281,6 +324,14 @@ fn find_migration(dir: &Path, version: i64) -> Result<PathBuf> {
     .into_iter()
     .next()
     .ok_or_else(|| anyhow::anyhow!("generated migration not found in `{}`", dir.to_string_lossy()))
+}
+
+fn is_postgres(context: &Context) -> Result<bool> {
+  let url = context.config.require_database_url()?;
+  Ok(matches!(
+    midas::sequel::DatabaseEngine::from_url(url)?,
+    midas::sequel::DatabaseEngine::Postgres | midas::sequel::DatabaseEngine::CockroachDb
+  ))
 }
 
 #[cfg(test)]

@@ -27,7 +27,7 @@ fn full_docs_example_parses_validates_and_emits() {
     "create type \"app\".\"job_status\" as enum ('draft', 'published', 'closed', 'archived');",
     "create type \"app\".\"salary_detail\" as (",
     "create table \"app\".\"users\"",
-    "create index \"app\".\"jobs_fts_idx\" on \"app\".\"jobs\" using gin (\"fts\");",
+    "create index \"jobs_fts_idx\" on \"app\".\"jobs\" using gin (\"fts\");",
     "create policy \"jobs_are_publicly_readable\" on \"app\".\"jobs\"",
     "create or replace function \"app\".\"is_org_member\"",
     "create role \"app_reader\"",
@@ -59,7 +59,7 @@ fn canonical_formatting_is_idempotent_and_parseable() {
   let path = dir.path().join("schema.toml");
   fs::write(&path, &first).expect("write");
   let loaded = schema::load(&path).expect("formatted schema must parse");
-  assert_eq!(loaded.ir.tables.len(), 3);
+  assert_eq!(loaded.ir.tables.len(), 4);
 
   let original = schema::load(&fixture("full.toml")).expect("original");
   assert_eq!(original.ir, loaded.ir, "formatting must not change the IR");

@@ -489,20 +489,36 @@ fn drop_rank(change: &Change) -> usize {
 }
 
 pub(super) fn grant_key(grant: &ir::Grant) -> String {
+  let mut privileges = grant
+    .privileges
+    .iter()
+    .map(|privilege| privilege.to_ascii_lowercase())
+    .collect::<Vec<_>>();
+  privileges.sort();
+  let mut roles = grant.to.clone();
+  roles.sort();
   format!(
     "{}|{}|{}",
-    grant.on,
-    grant.to.join(","),
-    grant.privileges.join(",")
+    grant.on.to_ascii_lowercase(),
+    roles.join(","),
+    privileges.join(",")
   )
 }
 
 pub(super) fn default_privilege_key(privilege: &ir::DefaultPrivilege) -> String {
+  let mut privileges = privilege
+    .privileges
+    .iter()
+    .map(|item| item.to_ascii_lowercase())
+    .collect::<Vec<_>>();
+  privileges.sort();
+  let mut roles = privilege.to.clone();
+  roles.sort();
   format!(
     "{}|{}|{}|{}",
     privilege.in_schema,
-    privilege.on_type,
-    privilege.to.join(","),
-    privilege.privileges.join(",")
+    privilege.on_type.to_ascii_lowercase(),
+    roles.join(","),
+    privileges.join(",")
   )
 }

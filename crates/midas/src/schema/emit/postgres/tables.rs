@@ -291,7 +291,11 @@ pub(crate) fn emit_index(out: &mut String, index: &ir::Index) {
   if index.concurrent {
     text.push_str("concurrently ");
   }
-  text.push_str(&format!("{} on {}", index.name.to_sql(), index.table.to_sql()));
+  text.push_str(&format!(
+    "{} on {}",
+    q_ident(&index.name.name),
+    index.table.to_sql()
+  ));
   if let Some(method) = &index.method {
     text.push_str(&format!(" using {method}"));
   }

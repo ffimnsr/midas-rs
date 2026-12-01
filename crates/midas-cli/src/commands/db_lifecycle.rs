@@ -32,8 +32,20 @@ pub fn subcommands() -> Vec<Command> {
           .value_name("dir")
           .help("Apply migrations from this directory after creating the database")
           .num_args(1),
+      )
+      .arg(
+        Arg::new("from-schema")
+          .long("from-schema")
+          .value_name("path")
+          .help("Apply the schema DSL create-from-empty SQL")
+          .num_args(1),
       ),
-    Command::new("drop").about("Drop the configured database"),
+    Command::new("drop").about("Drop the configured database").arg(
+      Arg::new("force")
+        .long("force")
+        .help("Skip confirmation checks")
+        .action(clap::ArgAction::SetTrue),
+    ),
     Command::new("reset").about("Drop and recreate the configured database"),
     Command::new("exists").about("Check whether the configured database exists"),
   ]
@@ -47,18 +59,22 @@ pub fn owns(name: &str) -> bool {
 /// Dispatch a lifecycle subcommand.
 pub fn dispatch(name: &str, matches: &ArgMatches, context: &Context) -> Result<()> {
   match name {
-    "create" => create(context, matches.get_one::<String>("from-migrations")),
+    "create" => create(
+      context,
+      matches.get_one::<String>("from-migrations"),
+      matches.get_one::<String>("from-schema"),
+    ),
     "drop" => drop_database(context),
     "reset" => {
       drop_database(context)?;
-      create(context, None)
+      create(context, None, None)
     },
     "exists" => exists(context),
     other => anyhow::bail!("unknown db lifecycle subcommand `{other}`"),
   }
 }
 
-fn create(context: &Context, from_migrations: Option<&String>) -> Result<()> {
+fn create(context: &Context, from_migrations: Option<&String>, from_schema: Option<&String>) -> Result<()> {
   let database_url = context.config.require_database_url()?;
   let name = sequel::database_name(database_url)?;
   let mut admin = sequel::connect_admin(&context.config)?;
@@ -76,6 +92,16 @@ fn create(context: &Context, from_migrations: Option<&String>) -> Result<()> {
     let mut config = context.config.clone();
     config.migrations_dir = dir.into();
     apply_migrations(&config, context)?;
+  }
+
+  if let Some(path) = from_schema {
+    let desired = midas::schema::load_ir(std::path::Path::new(path))?;
+    let sql = midas::schema::create_sql(&desired)?;
+    if !context.dry_run {
+      let mut backend = sequel::connect(&context.config)?;
+      backend.execute_batch(&sql)?;
+    }
+    println!("Applied schema DSL from `{path}`.");
   }
 
   Ok(())

@@ -431,13 +431,13 @@ pub fn resolve(file: ast::File) -> Result<ir::Schema> {
 }
 
 pub(super) fn resolve_name(default_schema: &str, schema: Option<String>, name: &str) -> ir::QualifiedName {
-  if let Some(schema) = schema.filter(|schema| !schema.trim().is_empty()) {
-    return ir::QualifiedName::new(Some(schema), name);
-  }
   if let Ok(parsed) = ir::QualifiedName::parse(name) {
     if parsed.schema.is_some() {
       return parsed;
     }
+  }
+  if let Some(schema) = schema.filter(|schema| !schema.trim().is_empty()) {
+    return ir::QualifiedName::new(Some(schema), name);
   }
   if default_schema.is_empty() {
     ir::QualifiedName::new(None, name)

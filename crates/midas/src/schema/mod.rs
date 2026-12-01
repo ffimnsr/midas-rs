@@ -5,14 +5,17 @@ pub mod diff;
 pub mod emit;
 pub mod expr;
 pub mod format;
+pub mod introspect;
 pub mod ir;
 pub mod naming;
 pub mod parse;
 pub mod plan;
 pub mod resolve;
+pub mod shadow;
 pub mod state;
 pub mod types;
 pub mod validate;
+pub mod write;
 
 use std::path::Path;
 
@@ -57,6 +60,11 @@ pub fn parse_path(path: &Path) -> Result<ast::File> {
       path.to_string_lossy()
     )))
   }
+}
+
+/// Render the IR as canonical TOML.
+pub fn to_toml(schema: &ir::Schema) -> Result<String> {
+  write::to_toml(schema)
 }
 
 /// Emit create-from-empty SQL.
