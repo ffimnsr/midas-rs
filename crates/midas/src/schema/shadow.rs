@@ -24,13 +24,22 @@ pub struct ShadowDb {
 
 impl ShadowDb {
   /// Create a new shadow database using the maintenance connection.
+  ///
+  /// When `shadow_database_url` is configured the shadow database is created on
+  /// that server instead of next to the development database, which keeps
+  /// replay/DDL load off production hosts.
   pub fn create(config: &Config) -> Result<Self> {
     let name = unique_name();
-    let mut admin = sequel::connect_admin(config)?;
+    let base_url = shadow_base_url(config)?.to_string();
+    let base = Config {
+      database_url: Some(base_url.clone()),
+      ..config.clone()
+    };
+    let mut admin = sequel::connect_admin(&base)?;
     admin.create_database(&name)?;
-    let url = replace_database(config.require_database_url()?, &name)?;
+    let url = replace_database(&base_url, &name)?;
     Ok(Self {
-      config: config.clone(),
+      config: base,
       name,
       url,
     })
@@ -75,6 +84,14 @@ fn unique_name() -> String {
   format!("midas_shadow_{}_{}", std::process::id(), counter)
 }
 
+/// Server URL that hosts shadow databases.
+fn shadow_base_url(config: &Config) -> Result<&str> {
+  match config.shadow_database_url.as_deref() {
+    Some(url) if !url.trim().is_empty() => Ok(url),
+    _ => config.require_database_url(),
+  }
+}
+
 fn replace_database(raw: &str, name: &str) -> Result<String> {
   let mut url =
     url::Url::parse(raw).map_err(|error| Error::config(format!("invalid database URL: {error}")))?;
@@ -114,5 +131,30 @@ mod tests {
   fn database_name_is_replaced() {
     let url = replace_database("postgres://user:pass@localhost:5432/app", "shadow").expect("url");
     assert!(url.ends_with("/shadow"), "{url}");
+  }
+
+  #[test]
+  fn shadow_server_can_differ_from_the_development_database() {
+    let config = Config {
+      database_url: Some("postgres://user:pass@prod/app".to_string()),
+      shadow_database_url: Some("postgres://user:pass@shadow-host/app".to_string()),
+      ..Config::default()
+    };
+    assert_eq!(
+      shadow_base_url(&config).expect("url"),
+      "postgres://user:pass@shadow-host/app"
+    );
+  }
+
+  #[test]
+  fn shadow_server_defaults_to_the_development_database() {
+    let config = Config {
+      database_url: Some("postgres://user:pass@prod/app".to_string()),
+      ..Config::default()
+    };
+    assert_eq!(
+      shadow_base_url(&config).expect("url"),
+      "postgres://user:pass@prod/app"
+    );
   }
 }

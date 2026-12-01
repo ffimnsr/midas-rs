@@ -11,6 +11,8 @@ pub mod store;
 pub mod postgres;
 #[cfg(feature = "sqlite")]
 pub mod sqlite;
+#[cfg(feature = "postgres")]
+pub(crate) mod tls;
 
 pub use admin::DatabaseAdmin;
 pub use dialect::{

@@ -340,6 +340,46 @@ jobs:
         env:
           SQLX_OFFLINE: "true"
         run: cargo check --all-targets --all-features
+  codegen-fixture:
+    runs-on: ubuntu-latest
+    needs:
+      - check-pass
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: ci/ubuntu-install-packages
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+      - name: Compile generated models against SQLx
+        run: >-
+          cargo check --locked
+          --manifest-path crates/midas/tests/fixtures/codegen/Cargo.toml
+          --all-targets
+      - name: Decode rows on SQLite
+        run: >-
+          cargo test --locked --quiet
+          --manifest-path crates/midas/tests/fixtures/codegen/Cargo.toml
+      - name: Decode rows on Postgres
+        run: >-
+          cargo test --locked --quiet
+          --manifest-path crates/midas/tests/fixtures/codegen/Cargo.toml
+          -- --ignored --test-threads=1
   deny:
     runs-on: ubuntu-latest
     steps:

@@ -83,12 +83,7 @@ pub(super) fn describe(schema: &Schema, site: &QuerySite) -> Result<PreparedQuer
     },
   }
 
-  resolver.ensure_parameters();
-  let parameters = if resolver.parameters.is_empty() {
-    json!({ "Left": [] })
-  } else {
-    json!({ "Left": resolver.parameters })
-  };
+  let parameters = json!({ "Left": resolver.parameters });
   let hash = query_hash(&site.sql);
   let data = json!({
     "db_name": "PostgreSQL",
@@ -147,7 +142,7 @@ impl<'a> Resolver<'a> {
     }
 
     if let Some(selection) = &select.selection {
-      self.infer_expression_parameters(selection);
+      self.infer_expression_parameters(selection, table);
     }
     Ok(())
   }
@@ -206,7 +201,7 @@ impl<'a> Resolver<'a> {
       }
     }
     if let Some(selection) = selection {
-      self.infer_expression_parameters(selection);
+      self.infer_expression_parameters(selection, Some(table));
     }
     let returning = returning.iter().collect::<Vec<_>>();
     self.describe_returning(table, &returning, columns, nullable)?;
@@ -229,7 +224,7 @@ impl<'a> Resolver<'a> {
       return Err(Error::Codegen("DELETE target is not in the schema".to_string()));
     };
     if let Some(selection) = &delete.selection {
-      self.infer_expression_parameters(selection);
+      self.infer_expression_parameters(selection, Some(table));
     }
     let returning = delete.returning.iter().flatten().collect::<Vec<_>>();
     self.describe_returning(table, &returning, columns, nullable)
@@ -360,28 +355,28 @@ impl<'a> Resolver<'a> {
       _ => None,
     };
     if let Some(sqlparser::ast::JoinConstraint::On(expression)) = condition {
-      self.infer_expression_parameters(expression);
+      self.infer_expression_parameters(expression, None);
     }
   }
 
-  fn infer_expression_parameters(&mut self, expression: &Expr) {
+  fn infer_expression_parameters(&mut self, expression: &Expr, table: Option<&'a Table>) {
     match expression {
       Expr::BinaryOp { left, right, .. } => {
-        self.infer_pair(left, right);
-        self.infer_pair(right, left);
-        self.infer_expression_parameters(left);
-        self.infer_expression_parameters(right);
+        self.infer_pair(left, right, table);
+        self.infer_pair(right, left, table);
+        self.infer_expression_parameters(left, table);
+        self.infer_expression_parameters(right, table);
       },
-      Expr::UnaryOp { expr, .. } => self.infer_expression_parameters(expr),
-      Expr::Nested(expr) => self.infer_expression_parameters(expr),
+      Expr::UnaryOp { expr, .. } => self.infer_expression_parameters(expr, table),
+      Expr::Nested(expr) => self.infer_expression_parameters(expr, table),
       Expr::Between { expr, low, high, .. } => {
-        self.infer_pair(expr, low);
-        self.infer_pair(expr, high);
-        self.infer_expression_parameters(expr);
+        self.infer_pair(expr, low, table);
+        self.infer_pair(expr, high, table);
+        self.infer_expression_parameters(expr, table);
       },
       Expr::InList { expr, list, .. } => {
         for item in list {
-          self.infer_pair(expr, item);
+          self.infer_pair(expr, item, table);
         }
       },
       Expr::Cast { expr, data_type, .. } => {
@@ -395,10 +390,10 @@ impl<'a> Resolver<'a> {
     }
   }
 
-  fn infer_pair(&mut self, column: &Expr, value: &Expr) {
+  fn infer_pair(&mut self, column: &Expr, value: &Expr, table: Option<&'a Table>) {
     if let Some(column_name) = expression_column(column) {
       if let Some(index) = placeholder(value).and_then(placeholder_index) {
-        if let Some(found) = self.find_column(&column_name) {
+        if let Some(found) = self.find_column(table, &column_name) {
           self.set_parameter(index, &found.ty);
         }
       }
@@ -422,14 +417,6 @@ impl<'a> Resolver<'a> {
     }
   }
 
-  fn find_column(&self, name: &str) -> Option<&'a Column> {
-    self
-      .schema
-      .tables
-      .values()
-      .find_map(|table| table.columns.get(name))
-  }
-
   fn set_parameter(&mut self, index: usize, pg_type: &PgType) {
     if index == 0 {
       return;
@@ -440,7 +427,16 @@ impl<'a> Resolver<'a> {
     self.parameters[index - 1] = self.type_info(Some(pg_type));
   }
 
-  fn ensure_parameters(&mut self) {}
+  fn find_column(&self, table: Option<&'a Table>, name: &str) -> Option<&'a Column> {
+    match table {
+      Some(table) => table.columns.get(name),
+      None => self
+        .schema
+        .tables
+        .values()
+        .find_map(|table| table.columns.get(name)),
+    }
+  }
 
   fn type_info(&self, pg_type: Option<&PgType>) -> Value {
     let Some(pg_type) = pg_type else {

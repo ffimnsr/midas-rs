@@ -56,6 +56,7 @@ fn raw_blocks_allow_multi_statement_sql() {
 }
 
 #[test]
+#[cfg(feature = "postgres")]
 fn metadata_ddl_never_grants_public_access() {
   let sql = midas::sequel::postgres::metadata_table_ddl("\"midas\".\"__schema_migrations\"");
   assert!(!sql.to_lowercase().contains("grant"));

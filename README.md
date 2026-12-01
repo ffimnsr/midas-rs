@@ -121,6 +121,30 @@ midas migrate adopt --table _sqlx_migrations
 Settings in `sqlx.toml` (`table-name`, `migrations-dir`, `create-schemas`,
 `ignored-chars`, and `[migrate.defaults]`) are honored automatically.
 
+### Transport security
+
+Postgres connections honor `MIDAS_TLS` (`disable`, `prefer`, or `require`) and any
+explicit `sslmode` query parameter in the URL. The URL parameter wins so a single
+connection can tighten TLS without changing global configuration.
+
+TLS is compiled in through Cargo features:
+
+```shell
+# Pure-Rust TLS (preferred)
+cargo install midas-cli --features tls-rustls
+
+# Platform TLS via native-tls / OpenSSL
+cargo install midas-cli --features tls-native-tls
+```
+
+The rustls backend trusts the operating system certificate store; native CAs and
+private CAs installed system-wide both work. Without a TLS feature the client
+still connects to `sslmode=disable` servers, and `require` fails closed.
+
+Shadow databases for `migrate dev` are created on `shadow_database_url` when it
+is configured (for example through `shadow_database_url_env`), otherwise next to
+the development database.
+
 For more info see `--help`.
 
 ## Installation
@@ -193,7 +217,8 @@ Follow the instruction below to install and use `midas` on your system.
 
 ## What's in the Roadmap
 
-- [ ] TOML DSL for creating database objects
+- [x] TOML DSL for creating database objects
+- [x] SQLx codegen and offline metadata (`generate`, `prepare`)
 - [ ] Add functionality for `setup` and `faker` commands.
 
 ## License

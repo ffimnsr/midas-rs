@@ -60,6 +60,9 @@ pub fn owns(name: &str) -> bool {
 /// Dispatch the command.
 pub fn dispatch(name: &str, matches: &ArgMatches, context: &Context) -> Result<()> {
   let _ = name;
+  if !matches.get_flag("sqlx") {
+    anyhow::bail!("`generate` currently supports SQLx models; pass `--sqlx`");
+  }
   let schema_path = Path::new(matches.get_one::<String>("schema").expect("schema"));
   let out = matches.get_one::<String>("out").map(PathBuf::from);
 

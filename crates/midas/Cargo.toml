@@ -4,7 +4,6 @@ version.workspace = true
 authors.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-homepage.workspace = true
 repository.workspace = true
 license.workspace = true
 categories.workspace = true
@@ -32,7 +31,7 @@ postgres = ["dep:postgres"]
 sqlite = ["dep:rusqlite"]
 macros = ["dep:midas-macros"]
 tls-native-tls = ["dep:postgres-native-tls", "dep:native-tls"]
-tls-rustls = ["dep:postgres-rustls"]
+tls-rustls = ["dep:postgres-rustls", "dep:rustls", "dep:rustls-native-certs"]
 openssl-vendored = ["tls-native-tls", "native-tls/vendored"]
 
 [dependencies]
@@ -42,7 +41,6 @@ heck.workspace = true
 hex.workspace = true
 indexmap.workspace = true
 indicatif.workspace = true
-indoc.workspace = true
 midas-macros = { workspace = true, optional = true }
 mk_ext_prettytable.workspace = true
 native-tls = { workspace = true, optional = true }
@@ -52,6 +50,8 @@ proc-macro2.workspace = true
 postgres-native-tls = { workspace = true, optional = true }
 postgres-rustls = { workspace = true, optional = true }
 rusqlite = { workspace = true, optional = true }
+rustls = { workspace = true, optional = true, features = ["ring", "std", "tls12"] }
+rustls-native-certs = { workspace = true, optional = true }
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true

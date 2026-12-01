@@ -7,10 +7,7 @@ use std::collections::{
 use std::time::Duration;
 
 use postgres::error::SqlState;
-use postgres::{
-  Client,
-  NoTls,
-};
+use postgres::Client;
 use url::Url;
 
 use super::admin::DatabaseAdmin;
@@ -33,7 +30,10 @@ use super::store::{
   MigrationStore,
 };
 use super::DatabaseEngine;
-use crate::config::Config;
+use crate::config::{
+  Config,
+  TlsMode,
+};
 use crate::migration::{
   ChecksumMode,
   MigrationRecord,
@@ -135,12 +135,13 @@ impl Postgres {
   }
 
   fn connect(config: &Config, database_url: &str, bootstrap: bool) -> Result<Self> {
-    let connection_url = normalize_database_url(database_url)?;
+    let connection_url = apply_tls_mode(&normalize_database_url(database_url)?, config.tls)?;
     let url =
       Url::parse(&connection_url).map_err(|error| Error::config(format!("invalid database URL: {error}")))?;
     let database_name = database_name(&url)?;
     let flavor = flavor_for_engine(DatabaseEngine::from_scheme(url.scheme())?)?;
-    let mut client = Client::connect(&connection_url, NoTls)?;
+    let mut client = super::tls::connect(&connection_url)?;
+    configure_session(&mut client, config)?;
 
     let metadata_schema_explicit = config.metadata_schema.is_some();
     let metadata_schema = match config.metadata_schema.as_deref() {
@@ -179,7 +180,7 @@ impl Postgres {
 
   fn admin_client_for(&self, target: &str) -> Result<Client> {
     let url = maintenance_url_for(&self.database_url, target)?;
-    Ok(Client::connect(&url, NoTls)?)
+    super::tls::connect(&url)
   }
 
   fn column_types(&mut self) -> Result<BTreeMap<String, String>> {
@@ -723,6 +724,48 @@ fn normalize_database_url(raw: &str) -> Result<String> {
   Ok(url.to_string())
 }
 
+/// Apply the configured TLS policy unless the URL already carries `sslmode`.
+///
+/// An explicit `sslmode` query parameter always wins so operators can tighten
+/// TLS for one connection without editing global configuration.
+fn apply_tls_mode(raw: &str, mode: TlsMode) -> Result<String> {
+  let mut url = Url::parse(raw).map_err(|error| Error::config(format!("invalid database URL: {error}")))?;
+  if url.query_pairs().any(|(key, _)| key == "sslmode") {
+    return Ok(raw.to_string());
+  }
+  let value = match mode {
+    TlsMode::Disable => "disable",
+    TlsMode::Prefer => "prefer",
+    TlsMode::Require => "require",
+  };
+  url.query_pairs_mut().append_pair("sslmode", value);
+  Ok(url.to_string())
+}
+
+/// Apply session settings from [`Config`] after connecting.
+fn configure_session(client: &mut Client, config: &Config) -> Result<()> {
+  let application_name = quote_literal_with(&config.application_name, '\'');
+  client.batch_execute(&format!("set application_name = {application_name}"))?;
+
+  if let Some(timeout) = config.statement_timeout {
+    client.batch_execute(&format!("set statement_timeout = {}", timeout.as_millis()))?;
+  }
+
+  if let Some(search_path) = config.search_path.as_deref() {
+    let schemas = search_path
+      .split(',')
+      .map(str::trim)
+      .filter(|schema| !schema.is_empty())
+      .map(|schema| quote_ident_with(schema, '"'))
+      .collect::<Vec<_>>();
+    if !schemas.is_empty() {
+      client.batch_execute(&format!("set search_path to {}", schemas.join(", ")))?;
+    }
+  }
+
+  Ok(())
+}
+
 fn flavor_for_engine(engine: DatabaseEngine) -> Result<PostgresFlavor> {
   match engine {
     DatabaseEngine::Postgres => Ok(PostgresFlavor::Postgres),
@@ -744,6 +787,27 @@ mod tests {
   fn quoting_matches_postgres_rules() {
     assert_eq!(quote_ident_with("a\"b", '"'), "\"a\"\"b\"");
     assert_eq!(quote_literal_with("a'b", '\''), "'a''b'");
+  }
+
+  #[test]
+  fn tls_mode_is_applied_only_when_the_url_is_silent() {
+    let base = "postgres://user:pass@localhost:5432/app";
+    assert!(apply_tls_mode(base, TlsMode::Disable)
+      .expect("url")
+      .ends_with("sslmode=disable"));
+    assert!(apply_tls_mode(base, TlsMode::Prefer)
+      .expect("url")
+      .ends_with("sslmode=prefer"));
+    assert!(apply_tls_mode(base, TlsMode::Require)
+      .expect("url")
+      .ends_with("sslmode=require"));
+
+    let explicit = "postgres://user:pass@localhost:5432/app?sslmode=verify-full";
+    assert_eq!(
+      apply_tls_mode(explicit, TlsMode::Disable).expect("url"),
+      explicit,
+      "an explicit sslmode must win over global configuration"
+    );
   }
 
   #[test]

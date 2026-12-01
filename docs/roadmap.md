@@ -560,9 +560,9 @@ minimum bar before M1 can be considered complete.
 
 ### 9.3 Connections, TLS, and operational safety
 
-- [ ] Postgres currently uses `NoTls`. Add TLS (`rustls` preferred, `native-tls`
-      optional), SSL modes, connect timeout, `application_name`, `search_path`,
-      statement timeout, and lock timeout.
+- [ ] Postgres TLS (`rustls` preferred, `native-tls` optional), SSL modes,
+      `application_name`, `search_path`, statement timeout, and lock timeout are
+      wired; a dedicated connect timeout remains.
 - [ ] MySQL needs TLS configuration and a `GET_LOCK` timeout.
 - [ ] SQLite needs a busy timeout, optional WAL mode, and robust URI parsing.
 - [ ] PgBouncer transaction pooling: use a dedicated connection for advisory locks and

@@ -47,6 +47,26 @@ fn generate_writes_models_rs() {
 }
 
 #[test]
+fn generate_requires_the_sqlx_selector() {
+  let out = temp();
+  let schema = fixture("codegen/schema.toml");
+  common::run_midas(
+    &[
+      "generate",
+      "--schema",
+      &schema.to_string_lossy(),
+      "--out",
+      &out.to_string_lossy(),
+    ],
+    &out,
+  )
+  .failure()
+  .stderr(predicate::str::contains("--sqlx"));
+  assert!(!out.join("models.rs").exists());
+  fs::remove_dir_all(out).expect("cleanup");
+}
+
+#[test]
 fn generate_dry_run_prints_and_writes_nothing() {
   let out = temp();
   let schema = fixture("codegen/schema.toml");
