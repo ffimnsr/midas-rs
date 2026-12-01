@@ -53,7 +53,7 @@
                 "done"
               ]
             },
-            "name": "public.todo_status"
+            "name": "todo_status"
           }
         }
       },

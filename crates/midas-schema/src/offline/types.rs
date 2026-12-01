@@ -168,10 +168,11 @@ fn custom_type_info(schema: &Schema, name: &QualifiedName) -> Value {
   } else {
     QualifiedName::new(Some(schema.project.default_schema.clone()), &name.name)
   };
+  // SQLx records `pg_type.typname`, which is not schema-qualified.
   if let Some(enum_type) = schema.enums.get(&qualified) {
     return json!({
       "Custom": {
-        "name": qualified.display_name(),
+        "name": qualified.name,
         "kind": { "Enum": enum_type.values },
       }
     });
@@ -179,15 +180,43 @@ fn custom_type_info(schema: &Schema, name: &QualifiedName) -> Value {
   if let Some(domain) = schema.domains.get(&qualified) {
     return json!({
       "Custom": {
-        "name": qualified.display_name(),
+        "name": qualified.name,
         "kind": { "Domain": type_info(schema, &domain.ty) },
       }
     });
   }
   json!({
     "Custom": {
-      "name": qualified.display_name(),
+      "name": qualified.name,
       "kind": "Simple",
     }
   })
+}
+
+#[cfg(test)]
+mod tests {
+  use std::path::Path;
+
+  use super::*;
+  use crate::schema::parse::parse_str;
+  use crate::schema::resolve::resolve;
+
+  #[test]
+  fn custom_enum_metadata_uses_the_unqualified_typname() {
+    let schema = resolve(
+      parse_str(
+        "version = 1\n[[enum]]\nschema = \"public\"\nname = \"todo_status\"\nvalues = [\"pending\"]\n",
+        Path::new("schema.toml"),
+      )
+      .expect("parse"),
+    )
+    .expect("resolve");
+    let ty = PgType {
+      base: TypeBase::Custom(QualifiedName::new(Some("public".to_string()), "todo_status")),
+      array: false,
+    };
+
+    let info = type_info(&schema, &ty);
+    assert_eq!(info["Custom"]["name"].as_str(), Some("todo_status"));
+  }
 }
