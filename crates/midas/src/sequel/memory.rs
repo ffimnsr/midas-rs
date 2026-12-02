@@ -25,6 +25,9 @@ use super::store::{
   MigrationStore,
 };
 use crate::migration::MigrationRecord;
+use crate::seed::reader::SeedReader;
+use crate::seed::schema::SeedTable;
+use crate::seed::SeedValue;
 use crate::Result;
 
 /// In-memory migration metadata store.
@@ -173,6 +176,7 @@ pub struct MemoryBackend {
   databases: BTreeSet<String>,
   locked: bool,
   lock_timeout: Duration,
+  seed_rows: BTreeMap<String, Vec<BTreeMap<String, SeedValue>>>,
 }
 
 impl Default for MemoryBackend {
@@ -183,6 +187,7 @@ impl Default for MemoryBackend {
       databases: BTreeSet::new(),
       locked: false,
       lock_timeout: Duration::from_secs(1),
+      seed_rows: BTreeMap::new(),
     }
   }
 }
@@ -211,6 +216,16 @@ impl MemoryBackend {
   /// Databases known to this backend.
   pub fn databases(&self) -> &BTreeSet<String> {
     &self.databases
+  }
+
+  /// Insert rows used by the seed reader contract tests.
+  pub fn insert_seed_rows(&mut self, table: &str, rows: Vec<BTreeMap<String, SeedValue>>) {
+    self.seed_rows.insert(table.to_string(), rows);
+  }
+
+  /// Seed rows stored for a table.
+  pub fn seed_rows(&self, table: &str) -> Option<&Vec<BTreeMap<String, SeedValue>>> {
+    self.seed_rows.get(table)
   }
 }
 
@@ -344,6 +359,65 @@ impl DatabaseAdmin for MemoryBackend {
   }
 }
 
+impl SeedReader for MemoryBackend {
+  fn count_rows(&mut self, table: &SeedTable) -> Result<u64> {
+    Ok(
+      self
+        .seed_rows
+        .get(&table.qualified())
+        .map_or(0, |rows| rows.len() as u64),
+    )
+  }
+
+  fn select_keys(
+    &mut self,
+    table: &SeedTable,
+    columns: &[String],
+    limit: usize,
+  ) -> Result<Vec<Vec<SeedValue>>> {
+    Ok(seed_key_rows(self, table, columns, limit))
+  }
+
+  fn select_unique_values(
+    &mut self,
+    table: &SeedTable,
+    columns: &[String],
+    limit: usize,
+  ) -> Result<Vec<Vec<SeedValue>>> {
+    let mut rows = seed_key_rows(self, table, columns, limit);
+    let mut seen = BTreeSet::new();
+    rows.retain(|row| seen.insert(row.iter().map(SeedValue::canonical).collect::<Vec<_>>()));
+    Ok(rows)
+  }
+}
+
+fn seed_key_rows(
+  backend: &MemoryBackend,
+  table: &SeedTable,
+  columns: &[String],
+  limit: usize,
+) -> Vec<Vec<SeedValue>> {
+  let Some(rows) = backend.seed_rows.get(&table.qualified()) else {
+    return Vec::new();
+  };
+  let mut values: Vec<Vec<SeedValue>> = rows
+    .iter()
+    .map(|row| {
+      columns
+        .iter()
+        .map(|column| row.get(column).cloned().unwrap_or(SeedValue::Null))
+        .collect()
+    })
+    .collect();
+  values.sort_by(|left, right| {
+    let left: Vec<String> = left.iter().map(SeedValue::canonical).collect();
+    let right: Vec<String> = right.iter().map(SeedValue::canonical).collect();
+    left.cmp(&right)
+  });
+  values.truncate(limit);
+  values
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -395,5 +469,69 @@ mod tests {
     assert!(backend.database_exists("app").expect("exists"));
     backend.force_drop_database("app").expect("drop");
     assert!(!backend.database_exists("app").expect("exists"));
+  }
+
+  fn seed_table() -> SeedTable {
+    let mut table = SeedTable::new(crate::seed::SeedTableName::new(
+      Some("public".to_string()),
+      "users",
+    ));
+    table.columns.insert(
+      "id".to_string(),
+      crate::seed::SeedColumn::required("id", crate::seed::SeedType::Int),
+    );
+    table.columns.insert(
+      "email".to_string(),
+      crate::seed::SeedColumn::required("email", crate::seed::SeedType::Text { max_len: None }),
+    );
+    table
+  }
+
+  #[test]
+  fn seed_reader_orders_dedupes_and_limits() {
+    let mut backend = MemoryBackend::new();
+    let table = seed_table();
+    assert_eq!(backend.count_rows(&table).expect("count"), 0);
+    assert!(backend
+      .select_keys(&table, &["id".to_string()], 10)
+      .expect("keys")
+      .is_empty());
+
+    let mut rows = Vec::new();
+    for (id, email) in [(3i64, "c"), (1, "a"), (2, "b"), (1, "a")] {
+      let mut row = BTreeMap::new();
+      row.insert("id".to_string(), SeedValue::Int(id));
+      row.insert("email".to_string(), SeedValue::Text(email.to_string()));
+      rows.push(row);
+    }
+    backend.insert_seed_rows("public.users", rows);
+    assert_eq!(backend.count_rows(&table).expect("count"), 4);
+
+    let keys = backend
+      .select_keys(&table, &["id".to_string()], 10)
+      .expect("keys");
+    assert_eq!(
+      keys,
+      vec![
+        vec![SeedValue::Int(1)],
+        vec![SeedValue::Int(1)],
+        vec![SeedValue::Int(2)],
+        vec![SeedValue::Int(3)],
+      ]
+    );
+    let distinct = backend
+      .select_unique_values(&table, &["id".to_string()], 10)
+      .expect("unique");
+    assert_eq!(distinct.len(), 3);
+
+    let bounded = backend
+      .select_keys(&table, &["id".to_string()], 2)
+      .expect("bounded");
+    assert_eq!(bounded.len(), 2);
+
+    let email = backend
+      .select_keys(&table, &["email".to_string()], 10)
+      .expect("email");
+    assert_eq!(email[0], vec![SeedValue::Text("a".to_string())]);
   }
 }

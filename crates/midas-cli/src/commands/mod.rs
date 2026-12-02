@@ -6,11 +6,14 @@
 pub mod db_lifecycle;
 pub mod db_schema;
 pub mod doctor;
+pub mod faker;
 pub mod generate;
 pub mod migrate;
 pub mod migrate_dev;
 pub mod prepare;
 pub mod schema;
+pub mod seed_meta;
+pub mod setup;
 pub mod source;
 pub mod sqlx;
 
@@ -61,6 +64,8 @@ pub fn register(app: Command) -> Command {
   let app = app.subcommand(db_command());
   let app = generate::register(app);
   let app = prepare::register(app);
+  let app = faker::register(app);
+  let app = setup::register(app);
   let app = doctor::register(app);
   sqlx::register(app)
 }
@@ -82,6 +87,12 @@ pub fn dispatch(matches: &ArgMatches, context: &Context) -> Result<()> {
   }
   if prepare::owns(name) {
     return prepare::dispatch(name, sub, context);
+  }
+  if faker::owns(name) {
+    return faker::dispatch(name, sub, context);
+  }
+  if setup::owns(name) {
+    return setup::dispatch(name, sub, context);
   }
   if doctor::owns(name) {
     return doctor::dispatch(name, sub, context);
@@ -139,7 +150,7 @@ mod tests {
       .collect::<Vec<_>>();
 
     for expected in [
-      "init", "run", "info", "db", "schema", "generate", "prepare", "sqlx", "doctor",
+      "init", "run", "info", "db", "schema", "generate", "prepare", "sqlx", "doctor", "faker", "setup",
     ] {
       assert!(names.contains(&expected), "missing `{expected}` in {names:?}");
     }

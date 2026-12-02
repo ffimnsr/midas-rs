@@ -39,6 +39,15 @@ use crate::migration::{
   MigrationRecord,
   CHECKSUM_LEN,
 };
+use crate::seed::reader::{
+  count_sql,
+  key_sql,
+  parse_key_row,
+  SeedDialect,
+  SeedReader,
+};
+use crate::seed::schema::SeedTable;
+use crate::seed::SeedValue;
 use crate::{
   Error,
   Result,
@@ -771,6 +780,55 @@ fn flavor_for_engine(engine: DatabaseEngine) -> Result<PostgresFlavor> {
     DatabaseEngine::Postgres => Ok(PostgresFlavor::Postgres),
     DatabaseEngine::CockroachDb => Ok(PostgresFlavor::CockroachDb),
     DatabaseEngine::Sqlite => Err(Error::config("SQLite URL passed to the Postgres backend")),
+  }
+}
+
+impl SeedReader for Postgres {
+  fn count_rows(&mut self, table: &SeedTable) -> Result<u64> {
+    let sql = count_sql(SeedDialect::Postgres, table);
+    let row = self.client.query_one(&sql, &[])?;
+    let count: i64 = row.get(0);
+    Ok(count.max(0) as u64)
+  }
+
+  fn select_keys(
+    &mut self,
+    table: &SeedTable,
+    columns: &[String],
+    limit: usize,
+  ) -> Result<Vec<Vec<SeedValue>>> {
+    self.select_seed_keys(table, columns, false, limit)
+  }
+
+  fn select_unique_values(
+    &mut self,
+    table: &SeedTable,
+    columns: &[String],
+    limit: usize,
+  ) -> Result<Vec<Vec<SeedValue>>> {
+    self.select_seed_keys(table, columns, true, limit)
+  }
+}
+
+impl Postgres {
+  fn select_seed_keys(
+    &mut self,
+    table: &SeedTable,
+    columns: &[String],
+    distinct: bool,
+    limit: usize,
+  ) -> Result<Vec<Vec<SeedValue>>> {
+    let sql = key_sql(SeedDialect::Postgres, table, columns, distinct, limit)?;
+    let rows = self.client.query(&sql, &[])?;
+    rows
+      .iter()
+      .map(|row| {
+        let cells = (0..columns.len())
+          .map(|index| row.get::<_, Option<String>>(index))
+          .collect::<Vec<_>>();
+        parse_key_row(table, columns, &cells)
+      })
+      .collect()
   }
 }
 

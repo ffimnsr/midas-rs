@@ -96,6 +96,41 @@ SQL expressions follow the TOML rules: no semicolons in `default`, `check`, `usi
 `when`, `with_check`, `where`, or `generated`. Function bodies and `[[raw]]` blocks may
 contain semicolons.
 
+### 3.1 SQL heredocs
+
+Inline SQL can use a fenced heredoc anywhere a string value is accepted:
+
+```text
+view recent_events {
+  definition = sql`
+    select id, created_at
+    from app.events
+    where created_at > now() - interval '7 days'
+    `
+}
+```
+
+Rules:
+
+- `sql` must be immediately followed by a backtick.
+- The fence ends at the first line whose first non-whitespace character is a
+  backtick. Trailing punctuation after that backtick is tokenized normally, so
+  a closing fence followed by a comma inside an object works.
+- Content is normalized deterministically: CRLF folds to LF, leading and
+  trailing blank lines are dropped, interior blank lines are kept, the closing
+  fence column (bounded by the minimum content indentation) is stripped,
+  per-line trailing whitespace is trimmed, and the value has no trailing
+  newline.
+- The canonical formatter emits a heredoc for multi-line values that can
+  round-trip (no trailing whitespace on any line, no leading/trailing blank
+  line) and keeps `"""..."""` for the rest.
+- Semicolon rules are unchanged and positional: scalar slots (`definition`,
+  CTE bodies, checks, defaults) reject `;`; `body`, procedures, and `[[raw]]`
+  allow it.
+
+TOML has no fence spelling; it uses `"""..."""` verbatim and is never
+re-normalized. Both spellings lower to the same string value and IR.
+
 ## 4. Comments
 
 Line comments start with `//`; block comments use `/* ... */`. Comments are preserved by
@@ -336,7 +371,13 @@ Fields: `schema`, `start`, `increment`, `min`, `max`, `cache`, `cycle`,
 view user_stats {
   schema = "app"
   materialized = true
-  definition = "select owner_id, count(*) as orgs from app.organizations group by owner_id"
+  with = {
+    active_orgs = sql`
+      select id from app.organizations where archived_at is null
+      `
+  }
+  recursive = false
+  definition = "select id, count(*) as orgs from active_orgs group by id"
   with_data = true
   options = { security_barrier = true }
   check_option = "cascaded"
@@ -346,8 +387,15 @@ view user_stats {
 }
 ```
 
-Fields: `schema`, `materialized`, `definition`, `with_data`, `options`,
-`check_option`, `index` (same shape as table indexes), `comment`.
+Fields: `schema`, `materialized`, `definition`, `with` (ordered CTE map),
+`recursive` (marks the composed `WITH` clause recursive), `with_data`,
+`options`, `check_option`, `index` (same shape as table indexes), `comment`.
+
+`with` and `recursive` exist in both formats. They compose into the view
+definition at resolve time, so they are authoring sugar only: the IR, diff,
+state, and introspection see a single definition string. CTE names must match
+`[A-Za-z_][A-Za-z0-9_]*` and must not be `recursive`, because Postgres consumes
+that word as the `WITH RECURSIVE` keyword.
 
 ### function / procedure
 

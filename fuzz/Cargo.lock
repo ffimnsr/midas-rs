@@ -467,9 +467,12 @@ version = "0.7.6"
 dependencies = [
  "console",
  "crc",
+ "hex",
+ "indexmap",
  "indicatif",
  "mk_ext_prettytable",
  "serde",
+ "serde_json",
  "sha2",
  "thiserror",
  "toml",

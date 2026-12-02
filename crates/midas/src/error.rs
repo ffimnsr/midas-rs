@@ -61,6 +61,10 @@ pub enum Error {
   #[error("codegen error: {0}")]
   Codegen(String),
 
+  /// Seed parsing, planning, generation, or execution failure.
+  #[error("seed error: {0}")]
+  Seed(String),
+
   /// Operation is not supported by this build or dialect.
   #[error("unsupported operation: {0}")]
   Unsupported(String),
@@ -102,6 +106,11 @@ impl Error {
   /// Build a migration error from a plain message.
   pub fn migration(message: impl Into<String>) -> Self {
     Self::Migration(message.into())
+  }
+
+  /// Build a seed error from a plain message.
+  pub fn seed(message: impl Into<String>) -> Self {
+    Self::Seed(message.into())
   }
 
   /// Build an unsupported-feature error.
@@ -174,6 +183,7 @@ mod tests {
     assert_eq!(Error::Schema("boom".into()).to_string(), "schema error: boom");
     assert_eq!(Error::Drift("boom".into()).to_string(), "drift error: boom");
     assert_eq!(Error::Codegen("boom".into()).to_string(), "codegen error: boom");
+    assert_eq!(Error::Seed("boom".into()).to_string(), "seed error: boom");
     assert_eq!(
       Error::Unsupported("boom".into()).to_string(),
       "unsupported operation: boom"

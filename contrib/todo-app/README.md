@@ -22,6 +22,7 @@ the result with SQLx.
 - `schema.midas` — optional Prisma-like mirror of `schema.toml`. The app still
   uses TOML by default; use it with `midas schema validate schema.midas` or
   `--schema schema.midas`. Both formats emit byte-identical SQL.
+- `seed.toml` — deterministic development data for projects and todos.
 
 ## Quick start
 
@@ -38,6 +39,16 @@ midas db create
 # 3. Run
 cargo run
 ```
+
+To bootstrap and seed in one command:
+
+```sh
+midas setup --from schema --accept-data-loss
+```
+
+`setup` creates the database when absent, applies the schema, refreshes
+`.midas/state.json`, and seeds `seed.toml`. Re-running it skips seeding while
+the tables contain rows; `midas faker --reset --yes` replaces the seed data.
 
 From the repository root, `midas` is available after `cargo build -p midas-cli`
 at `target/debug/midas`.

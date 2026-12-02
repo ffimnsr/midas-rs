@@ -20,6 +20,10 @@ use serde::{
 };
 use url::Url;
 
+use crate::seed::config::{
+  SeedConfig,
+  SeedSettings,
+};
 use crate::sequel::DatabaseEngine;
 use crate::sqlx::config::SqlxConfig;
 use crate::{
@@ -101,6 +105,8 @@ pub struct Config {
   pub search_path: Option<String>,
   /// Objects midas is allowed to manage.
   pub managed: ManagedConfig,
+  /// Seed generation settings.
+  pub seed: SeedSettings,
 }
 
 impl Default for Config {
@@ -120,6 +126,7 @@ impl Default for Config {
       application_name: "midas".to_string(),
       search_path: None,
       managed: ManagedConfig::default(),
+      seed: SeedSettings::default(),
     }
   }
 }
@@ -199,6 +206,9 @@ pub struct MidasConfig {
   /// Objects midas is allowed to manage.
   #[serde(default)]
   pub managed: ManagedConfig,
+  /// Seed generation settings.
+  #[serde(default)]
+  pub seed: SeedConfig,
 }
 
 /// `[project]` table.
@@ -358,6 +368,7 @@ impl Config {
     if let Some(url) = &self.shadow_database_url {
       validate_database_url(url)?;
     }
+    self.seed.validate()?;
     Ok(())
   }
 
@@ -399,6 +410,7 @@ impl Config {
       self.transaction = transaction;
     }
     self.managed = file.managed.clone();
+    file.seed.apply_to(&mut self.seed);
   }
 
   fn apply_env(&mut self, env: &dyn EnvSource, file: Option<&MidasConfig>) -> Result<()> {
@@ -725,6 +737,66 @@ transaction = "none"
       ..Config::default()
     };
     config.validate().expect("local path is valid");
+  }
+
+  #[test]
+  fn seed_settings_are_resolved_from_file_and_validated() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    write_config(
+      dir.path(),
+      r#"
+[seed]
+seed = 7
+reference_time = "2030-01-01T00:00:00Z"
+null_probability = 0.25
+max_rows_per_table = 50
+max_total_rows = 500
+batch_size = 1000
+"#,
+    );
+    let config = Config::load(&EmptyEnv, &ConfigOverrides::default(), Some(dir.path())).expect("load");
+    assert_eq!(config.seed.master_seed, 7);
+    assert_eq!(config.seed.reference_time, "2030-01-01T00:00:00Z");
+    assert_eq!(config.seed.null_probability_bp, 2_500);
+    assert_eq!(config.seed.max_rows_per_table, 50);
+    assert_eq!(config.seed.max_total_rows, 500);
+    assert_eq!(config.seed.batch_size, 1_000);
+  }
+
+  #[test]
+  fn seed_settings_defaults_are_stable() {
+    let config = Config::default();
+    assert_eq!(config.seed.master_seed, 1);
+    assert_eq!(config.seed.reference_time, "2025-01-01T00:00:00Z");
+    assert_eq!(config.seed.null_probability_bp, 1_000);
+    assert_eq!(config.seed.max_rows_per_table, 10_000);
+    assert_eq!(config.seed.max_total_rows, 100_000);
+    assert_eq!(config.seed.batch_size, 500);
+    assert!(config.seed.validate().is_ok());
+  }
+
+  #[test]
+  fn unknown_seed_fields_are_rejected() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    write_config(dir.path(), "[seed]\nunexpected = true\n");
+    let error =
+      Config::load(&EmptyEnv, &ConfigOverrides::default(), Some(dir.path())).expect_err("unknown seed field");
+    assert!(error.to_string().contains("unexpected"), "{error}");
+  }
+
+  #[test]
+  fn invalid_seed_values_are_rejected() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    write_config(dir.path(), "[seed]\nnull_probability = 2.0\n");
+    assert!(Config::load(&EmptyEnv, &ConfigOverrides::default(), Some(dir.path())).is_err());
+
+    let dir = tempfile::tempdir().expect("temp dir");
+    write_config(dir.path(), "[seed]\nbatch_size = 0\n");
+    assert!(Config::load(&EmptyEnv, &ConfigOverrides::default(), Some(dir.path())).is_err());
+
+    let dir = tempfile::tempdir().expect("temp dir");
+    write_config(dir.path(), "[seed]\nreference_time = \"soon\"\n");
+    assert!(Config::load(&EmptyEnv, &ConfigOverrides::default(), Some(dir.path())).is_err());
   }
 
   #[test]

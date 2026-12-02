@@ -1748,7 +1748,7 @@ when this phase starts); depends on the Phase 8 v1 contract.
 
 # Phase 10 — Seeding, Faker & Developer Setup
 
-> Status: proposed; not started. Depends on the Phase 3 IR, Phase 5
+> Status: implemented. Depends on the Phase 3 IR, Phase 5
 > introspection, the Phase 8 stability contract, and Phase 9 source selection.
 > The removed `faker`/`seed` stubs are not restored; this phase defines their
 > replacement.
@@ -1953,23 +1953,23 @@ rows, or writing state. `--no-seed` stops after the schema phase.
 
 ### 10.0 Shared foundations
 
-- [ ] Add `serde_json` and `hex` from the existing workspace dependencies to
+- [x] Add `serde_json` and `hex` from the existing workspace dependencies to
       `crates/midas`; add no `rand`, `faker`, or `fake` dependency.
-- [ ] Add `pub mod seed;` to `crates/midas/src/lib.rs` and keep each seed module
+- [x] Add `pub mod seed;` to `crates/midas/src/lib.rs` and keep each seed module
       below 1,000 LOC.
-- [ ] Add an `Error::Seed(String)` variant for seed parsing, planning, and
+- [x] Add an `Error::Seed(String)` variant for seed parsing, planning, and
       execution failures. Map database driver failures through the existing
       `Error::Database` variant.
-- [ ] Add a `SeedReader` capability trait in
+- [x] Add a `SeedReader` capability trait in
       `crates/midas/src/seed/reader.rs` with `count_rows`, `select_keys`, and
       `select_unique_values` operations. Implement it for Postgres, SQLite, and
       `MemoryBackend`.
-- [ ] Add an object-safe `SeedBackend: Backend + SeedReader` trait and a
+- [x] Add an object-safe `SeedBackend: Backend + SeedReader` trait and a
       `seed::connect(config) -> Result<Box<dyn SeedBackend>>` factory that
       mirrors `sequel::connect` engine dispatch. Do not change the existing
       `Backend` trait, `sequel::connect`, or migration code. A no-driver build
       returns `Error::UnsupportedFeature`.
-- [ ] Add unit tests for the reader contract, including key ordering, limits,
+- [x] Add unit tests for the reader contract, including key ordering, limits,
       quoted identifiers, and empty tables.
 
 ### 10.1 Seed file contract and diagnostics
@@ -2010,75 +2010,75 @@ faker = {
 }
 ```
 
-- [ ] Add `crates/midas/src/seed/config.rs`.
-  - [ ] Define the `seed.toml` AST: `version`, `seed` entries, `rows`, `count`,
+- [x] Add `crates/midas/src/seed/config.rs`.
+  - [x] Define the `seed.toml` AST: `version`, `seed` entries, `rows`, `count`,
         `faker`, `fill_defaults`, and per-column `nulls`.
-  - [ ] Parse generator specs from a string shorthand or a single-key inline
+  - [x] Parse generator specs from a string shorthand or a single-key inline
         table. Reject empty, multi-key, and unknown specs. Add `null`, `skip`,
         and `sequence` providers for forced NULL, database-default omission,
         and deterministic integer sequences.
-  - [ ] Validate `version = 1`, one of `rows`/`count`, non-zero counts, duplicate
+  - [x] Validate `version = 1`, one of `rows`/`count`, non-zero counts, duplicate
         table entries, duplicate row keys, unknown column names, explicit values
         on generated/unsupported columns, and row/column limits.
-  - [ ] Report errors with file path, line, column, and the offending key.
-  - [ ] Add `docs/seeding.md` documenting the grammar, provider catalogue,
+  - [x] Report errors with file path, line, column, and the offending key.
+  - [x] Add `docs/seeding.md` documenting the grammar, provider catalogue,
         precedence, nullability, keys, relationships, determinism, reset
         semantics, defaults, JSON summary shape, and the live-only `faker`
         metadata rule.
-- [ ] Add tests for every parse and validation error, including unknown fields,
+- [x] Add tests for every parse and validation error, including unknown fields,
       unknown generators, duplicate tables, both `rows` and `count`, and version
       mismatch.
 
 ### 10.2 Metadata model and adapters
 
-- [ ] Add `crates/midas/src/seed/schema.rs`.
-  - [ ] Define a dialect-neutral `SeedSchema`, `SeedTable`, `SeedColumn`,
+- [x] Add `crates/midas/src/seed/schema.rs`.
+  - [x] Define a dialect-neutral `SeedSchema`, `SeedTable`, `SeedColumn`,
         `SeedType`, `SeedUnique`, and `SeedForeignKey`.
-  - [ ] Include table schema, physical name, column order, nullability, defaults,
+  - [x] Include table schema, physical name, column order, nullability, defaults,
         identity, generated flags, primary keys, unique constraints/groups, and
         foreign keys.
-- [ ] Add `crates/midas-schema/src/seed.rs` converting the schema IR to
+- [x] Add `crates/midas-schema/src/seed.rs` converting the schema IR to
       `SeedSchema`.
-  - [ ] Map built-in types, arrays, enums, and domains. Mark composite, range,
+  - [x] Map built-in types, arrays, enums, and domains. Mark composite, range,
         `tsvector`, `tsquery`, `interval`, and unknown custom types as
         unsupported.
-  - [ ] Preserve numeric precision/scale, varchar/char lengths, timezone flags,
+  - [x] Preserve numeric precision/scale, varchar/char lengths, timezone flags,
         and the array marker. The IR models arrays as a single array flag, so v1
         generates one-dimensional arrays only.
-  - [ ] Map PKs, unique constraints, unique indexes, and FK target columns.
+  - [x] Map PKs, unique constraints, unique indexes, and FK target columns.
         FK target columns must be a PK or unique group. Treat partial unique
         indexes as globally unique during generation; the database remains the
         final validator for explicit rows.
-  - [ ] Reject seeding unsupported column types with an actionable error that
+  - [x] Reject seeding unsupported column types with an actionable error that
         names the table, column, and type.
-  - [ ] Report unique expression indexes as warnings; they cannot be planned by
+  - [x] Report unique expression indexes as warnings; they cannot be planned by
         column value and are left to database validation.
-  - [ ] Exclude views, partitions (seed the parent only), system schemas, the
+  - [x] Exclude views, partitions (seed the parent only), system schemas, the
         migration metadata table, and extension-owned objects.
-- [ ] Add a SQLite metadata adapter under `#[cfg(feature = "sqlite")]`.
-  - [ ] Use `sqlite_master`, `pragma table_xinfo`, `pragma foreign_key_list`,
+- [x] Add a SQLite metadata adapter under `#[cfg(feature = "sqlite")]`.
+  - [x] Use `sqlite_master`, `pragma table_xinfo`, `pragma foreign_key_list`,
         `pragma index_list`, and `pragma index_info`.
-  - [ ] Detect `INTEGER PRIMARY KEY`/`AUTOINCREMENT` and generated columns.
-  - [ ] Map SQLite affinity to `SeedType`.
-- [ ] Add tests for every mapped type, enum, domain, array, FK, composite key,
+  - [x] Detect `INTEGER PRIMARY KEY`/`AUTOINCREMENT` and generated columns.
+  - [x] Map SQLite affinity to `SeedType`.
+- [x] Add tests for every mapped type, enum, domain, array, FK, composite key,
       self-reference, identity, generated column, default, and every unsupported
       type marker.
 
 ### 10.3 Deterministic generator engine
 
-- [ ] Add `crates/midas/src/seed/rng.rs` with a small owned PRNG and stable
+- [x] Add `crates/midas/src/seed/rng.rs` with a small owned PRNG and stable
       hash-based stream derivation. Use FNV-1a for stable name hashing,
       SplitMix64 to derive per-table/per-column streams, and xoshiro256** for
       values. Do not add `rand` or `faker` solely for generation.
-- [ ] Add `crates/midas/src/seed/value.rs` with typed generated values:
+- [x] Add `crates/midas/src/seed/value.rs` with typed generated values:
       null, bool, integer, float/decimal, text, bytes, json, timestamp/date/time,
       uuid, and array.
-- [ ] Add a small RFC 3339 subset parser and formatter in
+- [x] Add a small RFC 3339 subset parser and formatter in
       `crates/midas/src/seed/time.rs`; support UTC `Z` timestamps with optional
       fractional seconds. Do not add `chrono` or `time`.
-- [ ] Add `crates/midas/src/seed/generator/mod.rs` and
+- [x] Add `crates/midas/src/seed/generator/mod.rs` and
       `crates/midas/src/seed/generator/builtin.rs`.
-  - [ ] Implement providers for at least: `uuid_v4`, `uuid_v7`, `sequence`,
+  - [x] Implement providers for at least: `uuid_v4`, `uuid_v7`, `sequence`,
         `first_name`, `last_name`, `name`, `username`, `email`, `safe_email`,
         `phone`, `company`, `job_title`, `country`, `country_code`, `city`,
         `address`, `postal_code`, `latitude`, `longitude`, `word`, `words`,
@@ -2086,81 +2086,81 @@ faker = {
         `macaddr`, `now`, `past_datetime`, `future_datetime`, `date`, `time`,
         `timestamp`, `bool`, `int`, `float`, `decimal`, `bytes`, `json`, `bit`,
         `enum`, `one_of`, `constant`, `null`, and `skip`.
-  - [ ] Support structured specs: `{ int = { min, max } }`,
+  - [x] Support structured specs: `{ int = { min, max } }`,
         `{ decimal = { precision, scale, min, max } }`,
         `{ sequence = { start, step } }`, `{ enum = [...] }`,
         `{ one_of = [...] }`, `{ constant = value }`, and
         `{ past_datetime = { days = N } }`.
-  - [ ] Support nested array specs and element generators for array columns.
-  - [ ] Reject a `references` spec that does not match an actual FK target in
+  - [x] Support nested array specs and element generators for array columns.
+  - [x] Reject a `references` spec that does not match an actual FK target in
         `SeedSchema`; no invented relations.
-  - [ ] Add type/name heuristics as a fallback: FK columns reference parents,
+  - [x] Add type/name heuristics as a fallback: FK columns reference parents,
         `*_id` integers, email/name/phone/address/slug/url/country columns use
         matching providers, timestamps use past datetimes, money/amount uses
         decimals, booleans use bool, JSON uses objects, bytea uses bytes.
-  - [ ] Add a deterministic UUID implementation derived from the RNG, not from
+  - [x] Add a deterministic UUID implementation derived from the RNG, not from
         OS entropy or the `uuid` crate. `uuid_v7` uses the reference time plus a
         seeded millisecond offset, not the wall clock.
-  - [ ] Make `now` return the deterministic reference time. `past_datetime` and
+  - [x] Make `now` return the deterministic reference time. `past_datetime` and
         `future_datetime` offset from it.
-  - [ ] Implement nullability with a configurable null probability and per-column
+  - [x] Implement nullability with a configurable null probability and per-column
         override. Never emit NULL for a non-null column.
-- [ ] Add a uniqueness layer: provider capability, retry budget, sequence/suffix
+- [x] Add a uniqueness layer: provider capability, retry budget, sequence/suffix
       strategies, and hard errors when the domain is exhausted. Text suffixes
       use `-{n}`; numeric values use the next free integer. Text and varchar
       providers respect the column length; suffixing errors when there is no
       room left.
-- [ ] Add table-driven tests for every provider, every structured spec, nulls,
+- [x] Add table-driven tests for every provider, every structured spec, nulls,
       arrays, UUIDs, timestamps, and uniqueness.
-- [ ] Add determinism tests: same seed and inputs match exactly; different seeds
+- [x] Add determinism tests: same seed and inputs match exactly; different seeds
       differ; column iteration order does not affect output.
 
 ### 10.4 Seed planner
 
-- [ ] Add `crates/midas/src/seed/plan.rs`.
-  - [ ] Validate config tables and columns against `SeedSchema`.
-  - [ ] Apply `--table` filters and enforce known/managed tables. Unqualified
+- [x] Add `crates/midas/src/seed/plan.rs`.
+  - [x] Validate config tables and columns against `SeedSchema`.
+  - [x] Apply `--table` filters and enforce known/managed tables. Unqualified
         filters resolve against the default schema or `main`.
-  - [ ] Order tables topologically by FK dependencies, breaking ties by
+  - [x] Order tables topologically by FK dependencies, breaking ties by
         qualified table name; break a cycle through the lexicographically first
         nullable FK, otherwise report the cycle.
-  - [ ] Plan explicit `rows` and generated `count` rows in one deterministic
+  - [x] Plan explicit `rows` and generated `count` rows in one deterministic
         table order. `--rows N` overrides `count` for generated entries only and
         errors when no generated entry is selected.
-  - [ ] Resolve generated FK values from generated parent rows first, then
+  - [x] Resolve generated FK values from generated parent rows first, then
         existing target rows in key order, then NULL when allowed. Bound the
         existing-row sample. Explicit row FK values are emitted as supplied.
-  - [ ] Materialize referenced parent keys explicitly when the parent is seeded,
+  - [x] Materialize referenced parent keys explicitly when the parent is seeded,
         including identity/default-generated PK or unique columns. Record the
         chosen key tuple for every generated parent row.
-  - [ ] When appending, load existing PK/unique values for selected tables and
+  - [x] When appending, load existing PK/unique values for selected tables and
         avoid collisions. Check explicit rows against each other and existing
         values before execution; finite generators that exhaust the remaining
         domain fail before execution.
-  - [ ] Handle composite foreign keys, nullable keys, and multiple FKs to the
+  - [x] Handle composite foreign keys, nullable keys, and multiple FKs to the
         same target. A nullable self-reference seeds the first row with NULL and
         later rows from earlier rows; a non-null self-reference requires an
         explicit root row or fails.
-  - [ ] Omit generated columns always; omit identity and defaulted columns
+  - [x] Omit generated columns always; omit identity and defaulted columns
         unless explicitly requested; generate every required non-default column.
-  - [ ] Plan PK and unique values before insertion; handle `nulls not distinct`.
-  - [ ] Enforce per-table and total row limits before generation begins.
-  - [ ] For reset, preflight FK blockers: a selected table referenced by an
+  - [x] Plan PK and unique values before insertion; handle `nulls not distinct`.
+  - [x] Enforce per-table and total row limits before generation begins.
+  - [x] For reset, preflight FK blockers: a selected table referenced by an
         unselected table fails with the referencing table and constraint named.
         Selected FK cycles fail unless every cycle FK uses `on delete set null`;
         report the cycle instead of emitting doomed deletes or relying on
         cascade side effects.
-- [ ] Add tests for FK order, cycles, self-references, composite keys, missing
+- [x] Add tests for FK order, cycles, self-references, composite keys, missing
       parents, nullable parents, unique groups, filtered tables, and limits.
 
 ### 10.5 SQL emission and execution
 
-- [ ] Add `crates/midas/src/seed/emit.rs`.
-  - [ ] Emit batched multi-row `insert` statements with type-correct literals
+- [x] Add `crates/midas/src/seed/emit.rs`.
+  - [x] Emit batched multi-row `insert` statements with type-correct literals
         for Postgres/Cockroach and SQLite.
-  - [ ] Emit `OVERRIDING SYSTEM VALUE` for explicit Postgres identity keys and
+  - [x] Emit `OVERRIDING SYSTEM VALUE` for explicit Postgres identity keys and
         the equivalent explicit-key form for SQLite.
-  - [ ] Render typed literals unambiguously: UUID as `'...'::uuid`, JSON/JSONB
+  - [x] Render typed literals unambiguously: UUID as `'...'::uuid`, JSON/JSONB
         as `'...'::json`/`'...'::jsonb`, arrays as `ARRAY[...]::<type>[]`, bytea
         as `decode('<hex>', 'hex')`, XML as `'...'::xml`, timestamps as
         `'...'::timestamptz`, dates as `'...'::date`, times as `'...'::time`,
@@ -2169,128 +2169,128 @@ faker = {
         `'...'::bit(n)`, money as `'...'::money`, and decimal as
         `'...'::numeric(p,s)` when precision is known. SQLite uses plain literals, `X'<hex>'` blobs, and `0`/`1`
         booleans.
-  - [ ] Quote identifiers and escape explicit values through `Dialect`.
-  - [ ] Emit reset SQL as ordered `DELETE` statements in reverse FK order.
+  - [x] Quote identifiers and escape explicit values through `Dialect`.
+  - [x] Emit reset SQL as ordered `DELETE` statements in reverse FK order.
         Restart Postgres owned sequences through `pg_get_serial_sequence`; reset
         SQLite `sqlite_sequence` rows. Never emit `TRUNCATE` or `CASCADE`.
-  - [ ] After explicit identity/serial inserts, set Postgres sequences with
+  - [x] After explicit identity/serial inserts, set Postgres sequences with
         `setval` to the largest inserted key and update SQLite `sqlite_sequence`
         to the same maximum.
-  - [ ] Emit plain inserts; conflicts surface as errors with table, batch, and
+  - [x] Emit plain inserts; conflicts surface as errors with table, batch, and
         row index context.
-- [ ] Add `crates/midas/src/seed/run.rs`.
-  - [ ] Acquire the existing backend advisory lock before reset or insert and
+- [x] Add `crates/midas/src/seed/run.rs`.
+  - [x] Acquire the existing backend advisory lock before reset or insert and
         release it on success, failure, or panic; honor the global `--no-lock`.
-  - [ ] Execute reset, inserts, and commit/rollback with bounded batches inside
+  - [x] Execute reset, inserts, and commit/rollback with bounded batches inside
         one transaction per run.
-  - [ ] Reuse `Executor`, `Dialect`, and `SeedReader` through `SeedBackend`; do
+  - [x] Reuse `Executor`, `Dialect`, and `SeedReader` through `SeedBackend`; do
         not duplicate driver SQL.
-  - [ ] Produce a JSON summary: seed, tables, rows, skipped, reset, warnings.
-  - [ ] Ensure `--dry-run` returns SQL and summary without touching the DB.
-- [ ] Add snapshot tests for Postgres and SQLite output.
-- [ ] Add injection tests for quotes, semicolons, comments, Unicode, and control
+  - [x] Produce a JSON summary: seed, tables, rows, skipped, reset, warnings.
+  - [x] Ensure `--dry-run` returns SQL and summary without touching the DB.
+- [x] Add snapshot tests for Postgres and SQLite output.
+- [x] Add injection tests for quotes, semicolons, comments, Unicode, and control
       characters in explicit rows.
-- [ ] Add a rollback test proving a failed batch leaves no partial seed rows.
+- [x] Add a rollback test proving a failed batch leaves no partial seed rows.
 
 ### 10.6 CLI commands and configuration
 
-- [ ] Add `crates/midas-cli/src/commands/faker.rs`.
-  - [ ] Register `faker` with visible alias `seed`.
-  - [ ] Support `--seed-file`, repeatable `--table`, `--rows`, `--seed`,
+- [x] Add `crates/midas-cli/src/commands/faker.rs`.
+  - [x] Register `faker` with visible alias `seed`.
+  - [x] Support `--seed-file`, repeatable `--table`, `--rows`, `--seed`,
         `--reset`, `--dry-run`, `--json`, `--yes`, and `--allow-production`.
-  - [ ] Default `--seed-file` to `[seed].file` or `seed.toml`.
-  - [ ] Default to append mode. Reset requires `--reset --yes`.
-  - [ ] Print the resolved master seed so runs can be reproduced. On `--json`
+  - [x] Default `--seed-file` to `[seed].file` or `seed.toml`.
+  - [x] Default to append mode. Reset requires `--reset --yes`.
+  - [x] Print the resolved master seed so runs can be reproduced. On `--json`
         failure, print `{"error":"<message>"}` before exiting non-zero.
-- [ ] Add `crates/midas-cli/src/commands/setup.rs`.
-  - [ ] Support `--schema`, `--seed-file`, `--from auto|migrations|schema`,
+- [x] Add `crates/midas-cli/src/commands/setup.rs`.
+  - [x] Support `--schema`, `--seed-file`, `--from auto|migrations|schema`,
         `--no-seed`, `--state <path>`, `--no-state`, `--reset`, `--seed`,
         `--dry-run`, `--json`, `--yes`, `--accept-data-loss`, and
         `--allow-production`. Default `--from` to `auto`; reject
         `--state` combined with `--no-state` and reject `--state` with
         `--from migrations`. On `--json` failure, print
         `{"error":"<message>"}` before exiting non-zero.
-  - [ ] Create the database when absent by extracting the existing `db create`
+  - [x] Create the database when absent by extracting the existing `db create`
         helper into shared command code; do not shell out to `midas db create`.
         `--dry-run` reports the create action without connecting to an admin
         server or creating anything.
-  - [ ] For `--from schema` and `--from auto` with migrations present, load and
+  - [x] For `--from schema` and `--from auto` with migrations present, load and
         validate the resolved schema source when state refresh is enabled.
         Explicit `--from migrations` ignores the schema source and skips state
         refresh.
-  - [ ] Apply migrations through the existing `Migrator` in-process. When no
+  - [x] Apply migrations through the existing `Migrator` in-process. When no
         migrations exist and `--from auto` is selected, apply the schema DSL
         through the existing `db push` planning code in-process
         (create-from-empty when the database is new). When both exist,
         migrations win. Schema-source setup is Postgres-only; SQLite requires
         migrations and returns a clear unsupported-feature error otherwise.
-  - [ ] Seed by default when a seed file exists. `--no-seed` skips. A missing
+  - [x] Seed by default when a seed file exists. `--no-seed` skips. A missing
         seed file is a warning, not an error. `setup` skips the entire seed plan
         when any configured table already has rows unless `--reset` is passed.
-  - [ ] After a successful Postgres setup apply, refresh `.midas/state.json`
+  - [x] After a successful Postgres setup apply, refresh `.midas/state.json`
         (or `--state`) from live introspection when the selected mode uses the
         schema source and state refresh is enabled. Never write state after a
         failed apply.
-  - [ ] Refuse production-like `MIDAS_ENV`/`APP_ENV` unless
+  - [x] Refuse production-like `MIDAS_ENV`/`APP_ENV` unless
         `--allow-production` is passed. Reset always requires `--yes`.
-- [ ] Add `SeedConfig` to `crates/midas/src/config.rs` and a `[seed]` table to
+- [x] Add `SeedConfig` to `crates/midas/src/config.rs` and a `[seed]` table to
       `MidasConfig`: `file`, `seed`, `reference_time`, `null_probability`,
       `max_rows_per_table`, `max_total_rows`, and `batch_size`. All fields are
       optional with the defaults above; existing projects keep working and seeds
       never run implicitly. Validate `null_probability` as `0.0..=1.0`, limits as
       non-zero, and `reference_time` as the supported RFC 3339 subset. Store the
       probability internally as `u32` basis points so `Config` remains `Eq`.
-- [ ] Register both commands in `commands/mod.rs` and the CLI help snapshot.
-- [ ] Add `crates/midas/src/config.rs` tests for `[seed]` defaults, validation,
+- [x] Register both commands in `commands/mod.rs` and the CLI help snapshot.
+- [x] Add `crates/midas/src/config.rs` tests for `[seed]` defaults, validation,
       precedence, and unknown-field rejection.
-- [ ] Add `crates/midas-cli/tests/phase10.rs` covering help registration,
+- [x] Add `crates/midas-cli/tests/phase10.rs` covering help registration,
       missing database URL, missing seed file, invalid table filter, `--rows`
       without generated entries, production guard, dry-run, reset safety, and
       JSON summary shape.
 
 ### 10.7 Postgres and SQLite integration
 
-- [ ] Add `crates/midas/tests/phase10_seed.rs` with pure unit and SQLite tests.
-- [ ] Add SQLite integration tests using a temp database:
-  - [ ] Apply migrations, generate seed data, and verify counts and FK links.
-  - [ ] Run `setup` twice and prove no duplicate rows.
-  - [ ] Run `setup --reset` and prove rows are replaced.
-  - [ ] Cover nullable, array-like JSON, integer, real, blob, and timestamp
+- [x] Add `crates/midas/tests/phase10_seed.rs` with pure unit and SQLite tests.
+- [x] Add SQLite integration tests using a temp database:
+  - [x] Apply migrations, generate seed data, and verify counts and FK links.
+  - [x] Run `setup` twice and prove no duplicate rows.
+  - [x] Run `setup --reset` and prove rows are replaced.
+  - [x] Cover nullable, array-like JSON, integer, real, blob, and timestamp
         columns.
-- [ ] Add `crates/midas-schema/tests/fixtures/seed/v1/phase10.toml` with
+- [x] Add `crates/midas-schema/tests/fixtures/seed/v1/phase10.toml` with
       supported parent/child types, enums, domains, arrays, JSONB, UUID,
       numeric, and timestamptz columns.
-- [ ] Add Postgres integration tests in the same file, gated by
+- [x] Add Postgres integration tests in the same file, gated by
       `MIDAS_TEST_POSTGRES_URL` and CI service or Testcontainers:
-  - [ ] Create from the Phase 10 seed fixture, seed parent/child tables, and
+  - [x] Create from the Phase 10 seed fixture, seed parent/child tables, and
         verify FK and unique constraints.
-  - [ ] Prove the full DSL fixture's composite/range columns produce actionable
+  - [x] Prove the full DSL fixture's composite/range columns produce actionable
         unsupported-type errors.
-  - [ ] Cover enums, domains, arrays, JSONB, UUID, numeric, timestamptz, and
+  - [x] Cover enums, domains, arrays, JSONB, UUID, numeric, timestamptz, and
         nullable FKs.
-  - [ ] Run the same plan twice with the same seed and compare emitted SQL.
-  - [ ] Verify a failing seed transaction leaves no rows behind.
-- [ ] Add a test that a cycle without a nullable break fails with the involved
+  - [x] Run the same plan twice with the same seed and compare emitted SQL.
+  - [x] Verify a failing seed transaction leaves no rows behind.
+- [x] Add a test that a cycle without a nullable break fails with the involved
       tables and constraints in the error.
-- [ ] Add a test that an unresolvable non-null FK fails before any insert is
+- [x] Add a test that an unresolvable non-null FK fails before any insert is
       executed.
 
 ### 10.8 Documentation, examples, and CI
 
-- [ ] Update `README.md` and `docs/README.md` command lists and remove the stale
+- [x] Update `README.md` and `docs/README.md` command lists and remove the stale
       `setup`/`faker` roadmap checkbox.
-- [ ] Replace the `docs/dsl.md` seeds proposal with a link to `docs/seeding.md`.
-- [ ] Add the Phase 10 milestone to `docs/roadmap.md`.
-- [ ] Add `seed.toml` examples to `contrib/todo-app` and
+- [x] Replace the `docs/dsl.md` seeds proposal with a link to `docs/seeding.md`.
+- [x] Add the Phase 10 milestone to `docs/roadmap.md`.
+- [x] Add `seed.toml` examples to `contrib/todo-app` and
       `contrib/todo-app-sqlite`, including a `setup` walkthrough.
-- [ ] Document that seed data is fake, non-production data, that deterministic
+- [x] Document that seed data is fake, non-production data, that deterministic
       seeds are reproducible but not secret, and that real credentials must
       never be committed in `seed.toml`.
-- [ ] Update `docs/stability.md` with the `seed.toml` v1 surface and additive
+- [x] Update `docs/stability.md` with the `seed.toml` v1 surface and additive
       rules.
-- [ ] Add `faker` and `fake` entries to the existing `[bans] deny` list in
+- [x] Add `faker` and `fake` entries to the existing `[bans] deny` list in
       `deny.toml`; no documented exception is planned.
-- [ ] Extend the existing `sqlite-integration` CI job with
+- [x] Extend the existing `sqlite-integration` CI job with
       `--test phase10_seed`, and extend `postgres-integration` with the ignored
       Postgres Phase 10 tests. Do not add a duplicate database service.
 
@@ -2329,7 +2329,7 @@ faker = {
 
 # Phase 11 — SQL Heredocs, CTE Sugar & Body Authoring
 
-> Status: proposed; not started. Depends on the Phase 8 v1 stability contract
+> Status: implemented. Depends on the Phase 8 v1 stability contract
 > and the Phase 9 `schema.midas` parser, formatter, converter, and parity gate.
 > Pure authoring sugar: no IR, emitter, diff, state, or introspection change is
 > allowed.
@@ -2378,100 +2378,100 @@ phase starts; operates under the Phase 8 v1 additive rule.
 
 ### 11.0 Precondition splits
 
-- [ ] Split `crates/midas-schema/src/schema/midas/format.rs` (994 LOC) before
+- [x] Split `crates/midas-schema/src/schema/midas/format.rs` (994 LOC) before
       adding heredoc printing; extract value printing into a new module and
       keep both files under the 1,000-LOC threshold.
-- [ ] Extract value parsing from
+- [x] Extract value parsing from
       `crates/midas-schema/src/schema/midas/parser/mod.rs` (880 LOC) into a
       `parser/values.rs` module before adding fence branches.
-- [ ] Rerun the existing formatter, parser, and converter suites after both
+- [x] Rerun the existing formatter, parser, and converter suites after both
       splits; no output bytes may change.
 
 ### 11.1 `sql` heredoc lexer
 
-- [ ] Add a fence token to `crates/midas-schema/src/schema/midas/lexer.rs`:
+- [x] Add a fence token to `crates/midas-schema/src/schema/midas/lexer.rs`:
       `sql` immediately followed by a backtick opens a fence; the fence closes
       at the first line whose trimmed content is exactly one backtick.
-- [ ] Implement normalization exactly as the rules define it, in one function
+- [x] Implement normalization exactly as the rules define it, in one function
       with its own unit tests.
-- [ ] Reject unterminated fences with file, line, and column of the opening
+- [x] Reject unterminated fences with file, line, and column of the opening
       backtick.
-- [ ] Count fence content bytes toward the existing resource bounds.
-- [ ] Add lexer unit tests: unterminated fence, blank edge lines, CRLF input,
+- [x] Count fence content bytes toward the existing resource bounds.
+- [x] Add lexer unit tests: unterminated fence, blank edge lines, CRLF input,
       backtick inside a content line, a fence nested in an inline map, and
       byte-identical values across repeated runs.
 
 ### 11.2 Heredoc in parser, formatter, and converter
 
-- [ ] Accept the fence token in every value position that currently accepts a
+- [x] Accept the fence token in every value position that currently accepts a
       string: generic block values, `with` entries, checks, defaults, raw
       blocks, and model attributes.
-- [ ] Teach the `.midas` formatter to print heredocs for values containing a
+- [x] Teach the `.midas` formatter to print heredocs for values containing a
       newline, re-indenting content deterministically to the value position.
-- [ ] Extend `schema format --check` and the converter: TOML-to-MIDAS emits
+- [x] Extend `schema format --check` and the converter: TOML-to-MIDAS emits
       heredocs for multi-line values; MIDAS-to-TOML emits verbatim literal
       strings.
-- [ ] Add tests: format idempotence with fences, `--check` failure on
+- [x] Add tests: format idempotence with fences, `--check` failure on
       non-canonical fences, and converter round-trips in both directions with
       an empty IR diff.
 
 ### 11.3 CTE sugar for views
 
-- [ ] Add optional `with` (ordered map) and `recursive` (boolean) fields to the
+- [x] Add optional `with` (ordered map) and `recursive` (boolean) fields to the
       view AST node in `crates/midas-schema/src/schema/ast/routines.rs`, with
       serde defaults; cover plain and materialized views.
-- [ ] Add the TOML spelling (`with = { monthly = "select ..." }`) and the
+- [x] Add the TOML spelling (`with = { monthly = "select ..." }`) and the
       `.midas` spelling (`with = { monthly = sql`...` }`) through the existing
       lower path.
-- [ ] Compose at `resolve`: prefix the definition with
+- [x] Compose at `resolve`: prefix the definition with
       `with [recursive] name as (body), ...` in insertion order, then build the
       same IR view node as today.
-- [ ] Validate in `crates/midas-schema/src/schema/validate.rs`: duplicate CTE
+- [x] Validate in `crates/midas-schema/src/schema/validate.rs`: duplicate CTE
       names rejected; `;` rejected inside CTE bodies; a definition that already
       starts with `with` plus a non-empty map is an error; `recursive = true`
       with an empty map is an error; CTE names must match
       `[a-zA-Z_][a-zA-Z0-9_]*` and must not be `recursive`.
-- [ ] Regenerate `schema.schema.json`; the new properties are optional and
+- [x] Regenerate `schema.schema.json`; the new properties are optional and
       additive under the v1 rule.
-- [ ] Add tests for every validation rule, composition order, and
+- [x] Add tests for every validation rule, composition order, and
       materialized views.
 
 ### 11.4 Parity, determinism, and fuzz
 
-- [ ] Add a parity fixture pair with a heredoc body and a CTE view;
+- [x] Add a parity fixture pair with a heredoc body and a CTE view;
       `ir(toml) == ir(midas)` and `create_sql(toml) == create_sql(midas)`.
-- [ ] Extend the kitchen-sink fixture: every string-bearing field gets a
+- [x] Extend the kitchen-sink fixture: every string-bearing field gets a
       heredoc case; conversion must lower and re-lower with an unchanged IR.
-- [ ] Add a determinism test: parsing and emitting the same fixture twice
+- [x] Add a determinism test: parsing and emitting the same fixture twice
       produces byte-identical SQL.
-- [ ] Add a semicolon matrix test: fences in scalar slots reject `;` with a
+- [x] Add a semicolon matrix test: fences in scalar slots reject `;` with a
       span; fences in `body` and `[[raw]]` accept it.
-- [ ] Extend `fuzz_midas_parser` corpora with fence inputs and rerun the
+- [x] Extend `fuzz_midas_parser` corpora with fence inputs and rerun the
       30-second smoke job.
-- [ ] Add examples: a CTE view to the `schemas/` fixtures listed in
+- [x] Add examples: a CTE view to the `schemas/` fixtures listed in
       `schemas/README.md` and a heredoc body to the `.midas` fixture pair.
 
 ### 11.5 Optional `schema lint`
 
-- [ ] Reuse the existing `sqlparser` dependency in `crates/midas-schema` (used
+- [x] Reuse the existing `sqlparser` dependency in `crates/midas-schema` (used
       by `offline/` today); no new dependency and no new feature flag.
-- [ ] Add `schema lint <path>`: parse view definitions and CTE bodies with
+- [x] Add `schema lint <path>`: parse view definitions and CTE bodies with
       `sqlparser`, resolve table references against the IR, and print warnings
       with file, line, and column for unknown tables and columns.
-- [ ] Warnings never change the exit status of schema validation; `schema
+- [x] Warnings never change the exit status of schema validation; `schema
       lint` exits non-zero only when the schema itself fails to load.
-- [ ] Add tests: unknown table warns, known table is silent, malformed body
+- [x] Add tests: unknown table warns, known table is silent, malformed body
       SQL warns with a parse note, and `--json` emits a stable warning shape.
 
 ### 11.6 Documentation, stability, and CI
 
-- [ ] Extend `docs/schema-midas.md` with the fence grammar, the normalization
+- [x] Extend `docs/schema-midas.md` with the fence grammar, the normalization
       spec, and the `with`/`recursive` spelling.
-- [ ] Extend `docs/dsl.md` with the view `with` and `recursive` TOML fields.
-- [ ] Update `docs/stability.md`: fences are an alternate spelling and `with`
+- [x] Extend `docs/dsl.md` with the view `with` and `recursive` TOML fields.
+- [x] Update `docs/stability.md`: fences are an alternate spelling and `with`
       is an additive optional field under the v1 rule.
-- [ ] Record the authoring milestone in `docs/roadmap.md` next to M8.
-- [ ] Extend the parity CI job to run the new fixtures and both formatters.
+- [x] Record the authoring milestone in `docs/roadmap.md` next to M8.
+- [x] Extend the parity CI job to run the new fixtures and both formatters.
 
 ## Acceptance criteria
 

@@ -1,0 +1,64 @@
+version 1
+
+project {
+  dialect = "postgres"
+  default_schema = "app"
+}
+
+model events {
+  id BigInt
+  created_at DateTime
+  payload Json?
+  state String @check(sql`
+    state <> ''
+    and state <> 'deleted'
+    `)
+
+  @@schema("app")
+  @@index(["created_at"], name: "events_recent_idx", where: sql`
+    created_at > now() - interval '7 days'
+    and payload is not null
+    `)
+}
+
+view monthly_rollup {
+  schema = "app"
+  definition = "select m, total from monthly order by m"
+  with = {
+    monthly = sql`
+      select date_trunc('month', created_at) as m,
+      count(*) as total
+      from app.events
+      group by 1
+      `,
+  }
+}
+
+view recent_events {
+  schema = "app"
+  definition = sql`
+    select id, created_at
+    from app.events
+    where created_at > now() - interval '7 days'
+    `
+}
+
+function event_count {
+  schema = "app"
+  returns = "bigint"
+  language = "sql"
+  body = sql`
+    select count(*)
+    from app.events
+    `
+}
+
+raw refresh_materialized {
+  up = sql`
+    refresh materialized view app.recent_events;
+    refresh materialized view app.monthly_rollup
+    `
+  down = "select 1"
+  order = 10
+  dialects = ["postgres"]
+}

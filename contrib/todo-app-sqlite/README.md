@@ -10,6 +10,7 @@ and queries the same database with SQLx.
 - `src/main.rs` — embeds the migration with `midas::migrate!`, runs
   `Migrator::up`, then inserts and reads rows with SQLx.
 - `midas.toml` — SQLite project configuration.
+- `seed.toml` — deterministic development data for projects and todos.
 
 ## Important difference from the Postgres demo
 
@@ -25,6 +26,15 @@ From this directory:
 cp .env.example .env
 cargo run
 ```
+
+To create the database, apply migrations, and seed in one command:
+
+```sh
+midas setup --from migrations
+```
+
+`setup` skips seeding when the tables already contain rows.
+`midas faker --reset --yes` replaces the seeded data.
 
 Expected output:
 

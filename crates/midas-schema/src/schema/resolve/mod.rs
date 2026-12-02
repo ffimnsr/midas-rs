@@ -228,6 +228,7 @@ pub fn resolve(file: ast::File) -> Result<ir::Schema> {
 
   for item in file.view {
     let name = resolve_name(&default_schema, item.schema.clone(), &item.name);
+    let definition = compose_view_definition(&item)?;
     let mut indexes = Vec::new();
     for index in item.index {
       indexes.push(lower_index(&default_schema, &name, index)?);
@@ -238,7 +239,7 @@ pub fn resolve(file: ast::File) -> Result<ir::Schema> {
       ir::View {
         name,
         materialized: item.materialized.unwrap_or(false),
-        definition: SqlExpr::new(item.definition)?,
+        definition: SqlExpr::new(definition)?,
         with_data: item.with_data.unwrap_or(true),
         options: lower_scalar_map(item.options),
         check_option: item.check_option,
@@ -489,6 +490,86 @@ fn resolve_foreign_key_columns(schema: &mut ir::Schema) -> Result<()> {
     }
   }
   Ok(())
+}
+
+/// Compose a view's optional CTE sugar into its definition.
+///
+/// The IR keeps a single definition string, so introspection, diffing, state,
+/// and the Postgres emitter never see a second representation.
+fn compose_view_definition(item: &ast::View) -> crate::Result<String> {
+  let with = item.with.as_ref().filter(|with| !with.is_empty());
+  let recursive = item.recursive.unwrap_or(false);
+  let Some(with) = with else {
+    if recursive {
+      return Err(crate::Error::Schema(format!(
+        "view `{}` sets `recursive` without a non-empty `with` clause",
+        item.name
+      )));
+    }
+    return Ok(item.definition.clone());
+  };
+
+  let definition = item.definition.trim();
+  if definition.is_empty() {
+    return Err(crate::Error::Schema(format!(
+      "view `{}` has a `with` clause but no definition",
+      item.name
+    )));
+  }
+  if starts_with_with_keyword(definition) {
+    return Err(crate::Error::Schema(format!(
+      "view `{}` defines both a `with` map and a definition that already starts with `with`",
+      item.name
+    )));
+  }
+
+  let mut parts = Vec::with_capacity(with.len());
+  for (name, body) in with {
+    if !is_cte_name(name) {
+      return Err(crate::Error::Schema(format!(
+        "view `{}` CTE name `{name}` must match [A-Za-z_][A-Za-z0-9_]*",
+        item.name
+      )));
+    }
+    if name.eq_ignore_ascii_case("recursive") {
+      return Err(crate::Error::Schema(format!(
+        "view `{}` cannot name a CTE `recursive`; Postgres consumes it as the WITH RECURSIVE keyword",
+        item.name
+      )));
+    }
+    let body = SqlExpr::new(body.clone())
+      .map_err(|error| crate::Error::Schema(format!("view `{}` CTE `{name}`: {error}", item.name)))?;
+    parts.push(format!("{name} as ({})", body.as_str()));
+  }
+
+  let mut clause = String::from("with");
+  if recursive {
+    clause.push_str(" recursive");
+  }
+  clause.push(' ');
+  clause.push_str(&parts.join(", "));
+  Ok(format!("{clause} {definition}"))
+}
+
+fn starts_with_with_keyword(definition: &str) -> bool {
+  let lower = definition.to_ascii_lowercase();
+  let Some(rest) = lower.strip_prefix("with") else {
+    return false;
+  };
+  rest.is_empty()
+    || rest.starts_with(' ')
+    || rest.starts_with('\n')
+    || rest.starts_with('\t')
+    || rest.starts_with('(')
+}
+
+fn is_cte_name(name: &str) -> bool {
+  let mut chars = name.chars();
+  match chars.next() {
+    Some(first) if first.is_ascii_alphabetic() || first == '_' => {},
+    _ => return false,
+  }
+  chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
 }
 
 #[cfg(test)]

@@ -8,6 +8,8 @@ Published artifacts for the Midas TOML schema DSL.
 | `todo-app.toml` | Example schema used by `contrib/todo-app`. |
 | `todo-app.midas` | `schema.midas` mirror of `todo-app.toml`. |
 | `full.midas` | `schema.midas` mirror of the v1 full fixture. |
+| `views.toml` | View examples: CTE sugar, multi-line definitions, routine bodies, raw blocks. |
+| `views.midas` | `schema.midas` mirror using `sql` heredocs and the `with` spelling. |
 
 ## Regenerate
 
@@ -18,6 +20,8 @@ midas schema convert contrib/todo-app/schema.toml --to midas --output contrib/to
 cp contrib/todo-app/schema.midas schemas/todo-app.midas
 midas schema convert crates/midas-schema/tests/fixtures/parity/v1/full.toml \
   --to midas --output schemas/full.midas
+midas schema convert crates/midas-schema/tests/fixtures/parity/v1/views.toml \
+  --to midas --output schemas/views.midas
 ```
 
 ## Editor setup

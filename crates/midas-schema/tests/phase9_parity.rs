@@ -42,8 +42,8 @@ fn midas_ir(name: &str) -> ir::Schema {
   resolve::resolve(midas_ast(name)).expect("resolve schema.midas")
 }
 
-fn pairs() -> [&'static str; 3] {
-  ["full", "kitchen-sink", "minimal"]
+fn pairs() -> [&'static str; 4] {
+  ["full", "kitchen-sink", "minimal", "views"]
 }
 
 #[test]
@@ -160,6 +160,8 @@ fn kitchen_sink_covers_every_top_level_kind() {
   assert!(!file.sequence.is_empty());
   assert!(!file.table.is_empty());
   assert!(!file.view.is_empty());
+  assert!(file.view[0].with.is_some());
+  assert_eq!(file.view[0].recursive, Some(false));
   assert!(!file.function.is_empty());
   assert!(!file.procedure.is_empty());
   assert!(!file.trigger.is_empty());
@@ -292,7 +294,10 @@ fn kitchen_sink_midas_covers_every_ast_field() {
   let index = &target.index[0];
   assert_eq!(index.method.as_deref(), Some("btree"));
   assert_eq!(index.include, ["owner"]);
-  assert_eq!(index.where_clause.as_deref(), Some("owner <> ''"));
+  assert_eq!(
+    index.where_clause.as_deref(),
+    Some("owner <> ''\nand owner <> 'system'")
+  );
   assert_eq!(index.tablespace.as_deref(), Some("pg_default"));
   assert_eq!(index.concurrent, Some(true));
   assert_eq!(index.nulls_not_distinct, Some(true));
@@ -359,7 +364,10 @@ fn kitchen_sink_midas_covers_every_ast_field() {
   assert_eq!(procedure.comment.as_deref(), Some("Kitchen procedure"));
 
   let trigger = &file.trigger[0];
-  assert_eq!(trigger.when_clause.as_deref(), Some("new.slug <> ''"));
+  assert_eq!(
+    trigger.when_clause.as_deref(),
+    Some("new.slug <> ''\nand new.slug is not null")
+  );
   assert!(trigger.referencing.is_some());
   assert!(trigger.constraint.is_some());
   assert_eq!(trigger.execute.args, ["slug"]);
@@ -368,8 +376,8 @@ fn kitchen_sink_midas_covers_every_ast_field() {
   let policy = &file.policy[0];
   assert_eq!(policy.command.as_deref(), Some("all"));
   assert_eq!(policy.permissive, Some(false));
-  assert_eq!(policy.using.as_deref(), Some("true"));
-  assert_eq!(policy.with_check.as_deref(), Some("true"));
+  assert_eq!(policy.using.as_deref(), Some("true\nand true"));
+  assert_eq!(policy.with_check.as_deref(), Some("true\nor false"));
   assert_eq!(policy.comment.as_deref(), Some("Kitchen policy"));
 
   let reader = file

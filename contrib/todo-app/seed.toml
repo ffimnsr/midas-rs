@@ -1,0 +1,21 @@
+version = 1
+
+# Deterministic development data. `midas setup --from schema` applies the DSL
+# and seeds; `midas faker` seeds an existing database.
+
+[[seed]]
+table = "public.projects"
+count = 3
+[seed.faker]
+name = "company"
+
+[[seed]]
+table = "public.todos"
+count = 12
+[seed.faker]
+title = "sentence"
+status = { enum = ["pending", "in_progress", "done"] }
+priority = { int = { min = 1, max = 5 } }
+tags = { array = { element = "word", min = 1, max = 2 } }
+[seed.nulls]
+metadata = 1.0

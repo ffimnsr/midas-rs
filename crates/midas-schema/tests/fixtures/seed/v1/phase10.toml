@@ -1,0 +1,124 @@
+version = 1
+
+[project]
+dialect = "postgres"
+default_schema = "public"
+
+[[schema]]
+name = "public"
+
+[[extension]]
+name = "pgcrypto"
+
+[[enum]]
+schema = "public"
+name = "job_status"
+values = ["draft", "published"]
+
+[[domain]]
+schema = "public"
+name = "email"
+type = "text"
+not_null = true
+
+[[composite]]
+schema = "public"
+name = "pair"
+
+[[composite.field]]
+name = "left"
+type = "integer"
+
+[[composite.field]]
+name = "right"
+type = "integer"
+
+[[range]]
+schema = "public"
+name = "int_span"
+subtype = "integer"
+
+[[table]]
+schema = "public"
+name = "orgs"
+primary_key = ["id"]
+
+[[table.column]]
+name = "id"
+type = "bigint"
+nullable = false
+identity = true
+
+[[table.column]]
+name = "public_id"
+type = "uuid"
+nullable = false
+default = { expr = "gen_random_uuid()" }
+unique = true
+
+[[table.column]]
+name = "name"
+type = "text"
+nullable = false
+
+[[table.column]]
+name = "labels"
+type = "text[]"
+nullable = false
+
+[[table.column]]
+name = "metadata"
+type = "jsonb"
+nullable = false
+
+[[table]]
+schema = "public"
+name = "users"
+primary_key = ["id"]
+
+[[table.column]]
+name = "id"
+type = "bigint"
+nullable = false
+identity = true
+
+[[table.column]]
+name = "org_id"
+type = "bigint"
+nullable = false
+
+[table.column.references]
+schema = "public"
+table = "orgs"
+on_delete = "cascade"
+
+[[table.column]]
+name = "email"
+type = "public.email"
+nullable = false
+unique = true
+
+[[table.column]]
+name = "status"
+type = "public.job_status"
+nullable = false
+
+[[table.column]]
+name = "score"
+type = "numeric(10,2)"
+nullable = true
+
+[[table.column]]
+name = "created_at"
+type = "timestamptz"
+nullable = false
+
+[[table.column]]
+name = "pair"
+type = "public.pair"
+nullable = true
+
+[[table.column]]
+name = "spans"
+type = "public.int_span[]"
+nullable = true

@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::{
   Deserialize,
@@ -29,6 +30,13 @@ pub struct View {
   pub materialized: Option<bool>,
   /// SELECT definition.
   pub definition: String,
+  /// Ordered CTE definitions composed into `definition` at resolve time.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  #[schemars(with = "Option<std::collections::BTreeMap<String, String>>")]
+  pub with: Option<IndexMap<String, String>>,
+  /// Mark the composed `WITH` clause recursive.
+  #[serde(default)]
+  pub recursive: Option<bool>,
   /// Populate materialized view with data.
   #[serde(default)]
   pub with_data: Option<bool>,

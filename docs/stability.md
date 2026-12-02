@@ -14,6 +14,8 @@ change. It is the contract behind `version = 1` in `schema.toml`.
 | JSON Schema (`schemas/schema.schema.json`) | Stable | Carries `$id` and `x-midas-dsl-version`. |
 | `schema validate --json` shape | Stable | `valid`, `warnings`, `objects`, or `valid` + `error`. |
 | Migration file format | Stable | `-- !UP` / `-- !DOWN`, versioned filenames. |
+| `seed.toml` v1 syntax | Stable | Existing keys keep their meaning; unknown fields are hard errors. |
+| Seed JSON summary shape | Stable | Snapshot-tested `command`, `seed`, `reference_time`, `dry_run`, `reset`, `rows`, `tables`, `skipped`, `warnings`, optional `sql`. |
 | `.midas/state.json` | Versioned internal | Readable by the same or newer binary within `state_version`. |
 | Serialized IR for a `state_version` | Stable | Round-trips deterministically and diffs empty against itself. |
 | `midas_schema::schema::ir` Rust types | Internal | No semver or API guarantee until after 1.0. |
@@ -115,6 +117,37 @@ Enforced by the `midas-parity` CI job:
 
 A feature that exists in the TOML AST but has no `schema.midas` spelling fails
 the kitchen-sink conversion gate, not just a documentation warning.
+
+## Seed file contract
+
+`seed.toml` carries its own `version = 1` and follows the same additive rule:
+
+- Adding an optional field or provider is allowed. Provider names are part of
+  the v1 catalogue in [`docs/seeding.md`](seeding.md); unknown names are hard
+  errors.
+- Removing or renaming a provider, changing its output domain, changing the
+  default master seed or reference time, or changing SQL emission semantics
+  requires a `version = 2` decision.
+- Unknown fields, duplicate tables, and unknown generators fail with file, line,
+  column, and key. Typos never pass silently.
+- The generator is owned by Midas; adding `rand`, `faker`, or `fake` is not part
+  of the v1 contract.
+- Determinism is a compatibility guarantee: the same seed, config, metadata,
+  and starting data produce byte-identical rows and SQL across releases within
+  `version = 1`.
+
+## `.midas` heredocs and CTE sugar
+
+Phase 11 adds two authoring surfaces without changing the IR:
+
+- `sql` heredocs are an alternate spelling of an existing string value. The
+  TOML spelling stays `"""..."""` verbatim; existing strings are never
+  re-normalized. Dedent, CRLF folding, and trailing-whitespace trimming apply
+  only inside the new fence spelling.
+- `with` and `recursive` on views are additive optional fields under the v1
+  rule. They compose into `definition` at resolve time; emitter, diff, state,
+  and introspection are unchanged. The TOML canonical writer may expand them
+  into the composed definition.
 
 ## IR serialization
 

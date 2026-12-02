@@ -35,6 +35,15 @@ use crate::migration::{
   MigrationRecord,
   CHECKSUM_LEN,
 };
+use crate::seed::reader::{
+  count_sql,
+  key_sql,
+  parse_key_row,
+  SeedDialect,
+  SeedReader,
+};
+use crate::seed::schema::SeedTable;
+use crate::seed::SeedValue;
 use crate::{
   Error,
   Result,
@@ -98,6 +107,11 @@ impl Sqlite {
   /// Filesystem path backing this database.
   pub fn file_path(&self) -> &str {
     &self.file_path
+  }
+
+  /// Borrow the raw connection for seed introspection.
+  pub(crate) fn raw_connection(&mut self) -> &Connection {
+    &self.conn
   }
 
   fn table(&self) -> String {
@@ -625,6 +639,54 @@ fn normalize_path(raw: &str) -> String {
     rest.to_string()
   } else {
     format!("./{rest}")
+  }
+}
+
+impl SeedReader for Sqlite {
+  fn count_rows(&mut self, table: &SeedTable) -> Result<u64> {
+    let sql = count_sql(SeedDialect::Sqlite, table);
+    let count: i64 = self.conn.query_row(&sql, [], |row| row.get(0))?;
+    Ok(count.max(0) as u64)
+  }
+
+  fn select_keys(
+    &mut self,
+    table: &SeedTable,
+    columns: &[String],
+    limit: usize,
+  ) -> Result<Vec<Vec<SeedValue>>> {
+    self.select_seed_keys(table, columns, false, limit)
+  }
+
+  fn select_unique_values(
+    &mut self,
+    table: &SeedTable,
+    columns: &[String],
+    limit: usize,
+  ) -> Result<Vec<Vec<SeedValue>>> {
+    self.select_seed_keys(table, columns, true, limit)
+  }
+}
+
+impl Sqlite {
+  fn select_seed_keys(
+    &mut self,
+    table: &SeedTable,
+    columns: &[String],
+    distinct: bool,
+    limit: usize,
+  ) -> Result<Vec<Vec<SeedValue>>> {
+    let sql = key_sql(SeedDialect::Sqlite, table, columns, distinct, limit)?;
+    let mut statement = self.conn.prepare(&sql)?;
+    let mut rows = statement.query([])?;
+    let mut values = Vec::new();
+    while let Some(row) = rows.next()? {
+      let cells = (0..columns.len())
+        .map(|index| row.get::<_, Option<String>>(index))
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+      values.push(parse_key_row(table, columns, &cells)?);
+    }
+    Ok(values)
   }
 }
 

@@ -152,9 +152,9 @@ Follow the instruction below to install and use `midas` on your system.
 
 ## What's in the Roadmap
 
-- [ ] TOML DSL for creating database objects
-- [ ] Setup multiple drivers (e.g. Postgres, CockroachDB, Sqlite3, etc.)
-- [ ] Add functionality for `setup` and `faker` commands.
+- [x] TOML DSL for creating database objects
+- [x] Setup multiple drivers (e.g. Postgres, CockroachDB, Sqlite3, etc.)
+- [x] `setup` and `faker` commands backed by deterministic `seed.toml` data
 
 ## License
 

@@ -1,0 +1,77 @@
+version = 1
+
+[project]
+dialect = "postgres"
+default_schema = "app"
+
+[[table]]
+schema = "app"
+name = "events"
+
+[[table.index]]
+name = "events_recent_idx"
+columns = ["created_at"]
+where = """
+created_at > now() - interval '7 days'
+and payload is not null"""
+
+[[table.column]]
+name = "id"
+type = "bigint"
+nullable = false
+
+[[table.column]]
+name = "created_at"
+type = "timestamptz"
+nullable = false
+
+[[table.column]]
+name = "payload"
+type = "jsonb"
+nullable = true
+
+[[table.column]]
+name = "state"
+type = "text"
+nullable = false
+check = """
+state <> ''
+and state <> 'deleted'"""
+
+[[view]]
+schema = "app"
+name = "monthly_rollup"
+definition = "select m, total from monthly order by m"
+
+[view.with]
+monthly = """
+select date_trunc('month', created_at) as m,
+count(*) as total
+from app.events
+group by 1"""
+
+[[view]]
+schema = "app"
+name = "recent_events"
+definition = """
+select id, created_at
+from app.events
+where created_at > now() - interval '7 days'"""
+
+[[function]]
+schema = "app"
+name = "event_count"
+returns = "bigint"
+language = "sql"
+body = """
+select count(*)
+from app.events"""
+
+[[raw]]
+name = "refresh_materialized"
+up = """
+refresh materialized view app.recent_events;
+refresh materialized view app.monthly_rollup"""
+down = "select 1"
+order = 10
+dialects = ["postgres"]

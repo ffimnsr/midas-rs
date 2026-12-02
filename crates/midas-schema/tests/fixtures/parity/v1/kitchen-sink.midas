@@ -32,12 +32,21 @@ model kitchen_a {
   slug String @unique(name: "kitchen_a_slug_key", nullsNotDistinct: true) @default("unset") @comment("Slug")
   code String @type("app.kitchen_code") @index(name: "kitchen_a_code_idx", unique: true, method: "btree", include: ["slug"], where: "code <> ''")
   parent_id BigInt? @references(schema: "app", table: "kitchen_a", columns: ["id"], onDelete: "cascade", onUpdate: "restrict", match: "full")
-  score Decimal? @check(name: "kitchen_a_score_check", expr: "score >= 0", noInherit: true, notValid: true)
-  payload Json? @generated(expr: "jsonb_build_object('slug', slug)", stored: true)
+  score Decimal? @check(name: "kitchen_a_score_check", expr: sql`
+    score >= 0
+    and score < 1000000
+    `, noInherit: true, notValid: true)
+  payload Json? @generated(expr: sql`
+    jsonb_build_object(
+    'slug', slug)
+    `, stored: true)
   note String? @collation("app.kitchen_coll") @compression("pglz") @storage("external") @using("note::text")
   renamed_note String? @was("old_note")
   multi_check String? @check(["char_length(multi_check) > 0", "multi_check <> 'x'"])
-  simple_check String? @check("simple_check <> ''")
+  simple_check String? @check(sql`
+    simple_check <> ''
+    and simple_check <> 'x'
+    `)
   primary_hint Boolean? @id(false)
   unique_off String? @unique(false)
   index_off String? @index(false)
@@ -64,10 +73,19 @@ model kitchen_target {
   @@schema("app")
   @@primaryKey(["id"])
   @@unique(["room", "slot"], name: "kitchen_target_room_slot_key", nullsNotDistinct: true, notValid: true, noInherit: true)
-  @@check("owner <> ''", name: "kitchen_target_owner_check", notValid: true, noInherit: true)
+  @@check(sql`
+    owner <> ''
+    and owner <> 'system'
+    `, name: "kitchen_target_owner_check", notValid: true, noInherit: true)
   @@foreignKey(["id"], table: "kitchen_target", targetColumns: ["id"], schema: "app", name: "kitchen_target_self_fk", onDelete: "set null", onUpdate: "cascade", match: "full", deferrable: true, initiallyDeferred: true, notValid: true)
-  @@exclude([{ column = "room", operator = "=", opclass = "text_ops" }, { expr = "lower(owner)", operator = "=" }], method: "gist", where: "owner <> ''", name: "kitchen_target_excl", deferrable: true, initiallyDeferred: true, notValid: true)
-  @@index([{ column = "room", order = "desc", nulls = "first", opclass = "text_ops", collation = "app.kitchen_coll" }, { expr = "lower(owner)" }], name: "kitchen_target_full_idx", method: "btree", unique: true, include: ["owner"], where: "owner <> ''", with: { fillfactor = 70 }, tablespace: "pg_default", concurrent: true, nullsNotDistinct: true)
+  @@exclude([{ column = "room", operator = "=", opclass = "text_ops" }, { expr = "lower(owner)", operator = "=" }], method: "gist", where: sql`
+    owner <> ''
+    and owner <> 'system'
+    `, name: "kitchen_target_excl", deferrable: true, initiallyDeferred: true, notValid: true)
+  @@index([{ column = "room", order = "desc", nulls = "first", opclass = "text_ops", collation = "app.kitchen_coll" }, { expr = "lower(owner)" }], name: "kitchen_target_full_idx", method: "btree", unique: true, include: ["owner"], where: sql`
+    owner <> ''
+    and owner <> 'system'
+    `, with: { fillfactor = 70 }, tablespace: "pg_default", concurrent: true, nullsNotDistinct: true)
 }
 
 model kitchen_parts {
@@ -114,7 +132,13 @@ domain kitchen_code {
   default = expr("'unset'")
   collation = "app.kitchen_coll"
   constraint = [
-    { name = "kitchen_code_format", expr = "value <> ''" },
+    {
+      name = "kitchen_code_format",
+      expr = sql`
+        value <> ''
+        and value <> 'reserved'
+        `,
+    },
   ]
   not_null = true
 }
@@ -162,7 +186,17 @@ sequence kitchen_seq {
 view kitchen_view {
   schema = "app"
   comment = "Kitchen view"
-  definition = "select id from app.kitchen_a"
+  definition = sql`
+    select value
+    from kitchen_cte
+    `
+  with = {
+    kitchen_cte = sql`
+      select 1 as value
+      from app.kitchen_a
+      `,
+  }
+  recursive = false
   options = { security_barrier = false }
   check_option = "local"
 }
@@ -193,7 +227,10 @@ function kitchen_fn {
   ]
   returns = "text"
   language = "sql"
-  body = "select $1::text"
+  body = sql`
+    select $1::text
+    from app.kitchen_a
+    `
   volatility = "immutable"
   security = "invoker"
   strict = true
@@ -211,7 +248,11 @@ procedure kitchen_proc {
     { name = "flag", type = "boolean", mode = "inout" },
   ]
   language = "plpgsql"
-  body = "begin perform 1; end"
+  body = sql`
+    begin
+      perform 1;
+    end
+    `
   security = "definer"
   strict = false
   leakproof = false
@@ -228,7 +269,10 @@ trigger kitchen_trigger {
   timing = "after"
   events = ["insert", "update"]
   for_each = "row"
-  when = "new.slug <> ''"
+  when = sql`
+    new.slug <> ''
+    and new.slug is not null
+    `
   execute = {
     args = ["slug"],
     function = "app.kitchen_fn",
@@ -239,12 +283,18 @@ trigger kitchen_trigger {
 policy kitchen_policy {
   schema = "app"
   comment = "Kitchen policy"
-  using = "true"
+  using = sql`
+    true
+    and true
+    `
   table = "kitchen_a"
   command = "all"
   permissive = false
   roles = ["public"]
-  with_check = "true"
+  with_check = sql`
+    true
+    or false
+    `
 }
 
 role kitchen_reader {
@@ -306,11 +356,11 @@ statistics kitchen_stats {
 }
 
 raw kitchen_raw {
-  up = """select 1;
-select 2;
-"""
-  down = """select 3;
-"""
+  up = sql`
+    select 1;
+    select 2;
+    `
+  down = "select 3;"
   transaction = false
   order = 50
   dialects = ["postgres"]

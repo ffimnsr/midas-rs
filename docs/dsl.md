@@ -742,6 +742,12 @@ check_option = "cascaded"        # local | cascaded | none
 
 [[view]]
 schema = "app"
+name = "monthly_rollup"
+with = { monthly = "select date_trunc('month', created_at) as m, count(*) as total from app.events group by 1" }
+definition = "select m, total from monthly order by m"
+
+[[view]]
+schema = "app"
 name = "user_stats"
 materialized = true
 definition = "select org_id, count(*) as jobs from app.jobs group by org_id"
@@ -752,6 +758,13 @@ options = { fillfactor = 90 }
 name = "user_stats_org_idx"
 columns = ["org_id"]
 ```
+
+`with` is an ordered map of CTE names to SELECT bodies and `recursive = true`
+marks the composed `WITH` clause recursive. Both formats support the fields;
+they compose into the definition at resolve time, so the IR keeps a single
+definition string. The `schema.midas` front-end can write the same SQL as a
+`sql` heredoc instead of a TOML string; see
+[`schema-midas.md`](schema-midas.md).
 
 Diff behavior:
 
@@ -1073,10 +1086,13 @@ shell-style. This is the escape hatch for drift and shared databases.
 
 ### 6.25 Seeds and faker (separate file)
 
-Seeds are data, not schema; keep them in `seed.toml`:
+Seeds are data, not schema; keep them in `seed.toml`. The full grammar,
+provider catalogue, reset semantics, and JSON summary shape live in
+[`seeding.md`](seeding.md). In short:
 
 ```toml
 # seed.toml
+version = 1
 [[seed]]
 table = "app.countries"
 rows = [
@@ -1087,11 +1103,15 @@ rows = [
 [[seed]]
 table = "app.users"
 count = 100
-faker = { public_id = "uuid", email = "safe_email", created_at = "past_datetime" }
+[seed.faker]
+public_id = "uuid_v4"
+email = "safe_email"
+created_at = "past_datetime"
 ```
 
-The `faker` command can reuse this file. This is out of scope for the schema
-compiler but fits the existing roadmap.
+`midas faker` applies this file to an existing database; `midas setup` creates
+the database, applies migrations or the schema source, and seeds it. Seeds are
+fake development data and are never run implicitly.
 
 ---
 

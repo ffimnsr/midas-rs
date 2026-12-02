@@ -2751,11 +2751,29 @@
           "description": "Storage options.",
           "type": "object"
         },
+        "recursive": {
+          "default": null,
+          "description": "Mark the composed `WITH` clause recursive.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "schema": {
           "default": null,
           "description": "Schema.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "with": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Ordered CTE definitions composed into `definition` at resolve time.",
+          "type": [
+            "object",
             "null"
           ]
         },

@@ -17,3 +17,6 @@ transaction = "per-migration"
 [managed]
 schemas = ["main"]
 ignore_objects = []
+
+[seed]
+file = "seed.toml"

@@ -13,8 +13,20 @@ use super::parser::{
   Comments,
 };
 use crate::schema::ast;
-use crate::schema::format::FIELD_ORDER;
 use crate::Result;
+
+mod values;
+
+use values::{
+  name,
+  object_key,
+  ordered_fields,
+  render_expr,
+  render_string,
+  render_string_array,
+  render_value,
+  wrap_multiline,
+};
 
 /// Parse and format a `schema.midas` source string.
 pub fn format_str(raw: &str, path: &Path) -> Result<String> {
@@ -402,33 +414,6 @@ fn render_default(value: &ast::DefaultValue) -> String {
   }
 }
 
-/// Render an expression as bare zero-argument call sugar when possible.
-/// `expr()` itself is excluded because that spelling is the string-form marker.
-fn render_expr(expr: &str) -> String {
-  match zero_arg_function(expr) {
-    Some(name) => format!("{name}()"),
-    None => format!("expr({})", render_string(expr)),
-  }
-}
-
-fn zero_arg_function(expr: &str) -> Option<&str> {
-  let name = expr.strip_suffix("()")?;
-  // These spellings take the boolean/string-marker branches before the call
-  // branch in the parser, so emitting them as sugar would not round-trip.
-  if matches!(name, "expr" | "true" | "false") {
-    return None;
-  }
-  let mut chars = name.chars();
-  let first = chars.next()?;
-  if !(first.is_ascii_alphabetic() || first == '_') {
-    return None;
-  }
-  if !chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_') {
-    return None;
-  }
-  Some(name)
-}
-
 fn model_attrs(table: &ast::Table) -> Vec<String> {
   let mut attrs = Vec::new();
   if let Some(schema) = &table.schema {
@@ -710,6 +695,7 @@ fn emit_generic(
 ) {
   let path = format!("top/{kind}/{index}");
   emit_before(out, comments, &path, 0);
+  let value = wrap_multiline(value);
   let mut fields = match value {
     Json::Object(map) => map,
     _ => serde_json::Map::new(),
@@ -737,31 +723,6 @@ fn emit_generic(
       emit_fields(out, comments, &path, &entries);
       out.line(0, "}", trailing(comments, &path));
     },
-  }
-}
-
-fn ordered_fields(map: serde_json::Map<String, Json>) -> Vec<(String, Json)> {
-  let mut entries = map
-    .into_iter()
-    .filter(|(key, value)| emit_field(key, value))
-    .collect::<Vec<_>>();
-  entries.sort_by_key(|(key, _)| {
-    let rank = FIELD_ORDER
-      .iter()
-      .position(|candidate| candidate == key)
-      .unwrap_or(FIELD_ORDER.len());
-    (rank, key.clone())
-  });
-  entries
-}
-
-fn emit_field(key: &str, value: &Json) -> bool {
-  match value {
-    Json::Null => false,
-    Json::Array(values) => !values.is_empty(),
-    Json::Object(map) => !map.is_empty(),
-    Json::Bool(false) if key == "create_default_schema" => false,
-    _ => true,
   }
 }
 
@@ -805,117 +766,6 @@ fn trailing(comments: &mut Comments, path: &str) -> Option<String> {
   } else {
     Some(items.join(" "))
   }
-}
-
-fn render_value(value: &Json, indent: usize) -> String {
-  match value {
-    Json::Null => "null".to_string(),
-    Json::Bool(value) => value.to_string(),
-    Json::Number(value) => value.to_string(),
-    Json::String(value) => render_string(value),
-    Json::Array(values) => {
-      if values.is_empty() {
-        return "[]".to_string();
-      }
-      if values.iter().all(simple) {
-        let items = values
-          .iter()
-          .map(|value| render_value(value, indent + 1))
-          .collect::<Vec<_>>();
-        return format!("[{}]", items.join(", "));
-      }
-      let pad = " ".repeat((indent + 1) * 2);
-      let close = " ".repeat(indent * 2);
-      let items = values
-        .iter()
-        .map(|value| format!("{pad}{}", render_value(value, indent + 1)))
-        .collect::<Vec<_>>();
-      format!("[\n{},\n{close}]", items.join(",\n"))
-    },
-    Json::Object(map) => {
-      if map.is_empty() {
-        return "{}".to_string();
-      }
-      if map.len() == 1 {
-        if let Some(Json::String(expr)) = map.get("expr") {
-          return render_expr(expr);
-        }
-      }
-      let entries = ordered_fields(map.clone());
-      if entries.iter().all(|(_, value)| simple(value)) {
-        let items = entries
-          .iter()
-          .map(|(key, value)| format!("{} = {}", object_key(key), render_value(value, indent + 1)))
-          .collect::<Vec<_>>();
-        return format!("{{ {} }}", items.join(", "));
-      }
-      let pad = " ".repeat((indent + 1) * 2);
-      let close = " ".repeat(indent * 2);
-      let items = entries
-        .iter()
-        .map(|(key, value)| format!("{pad}{} = {}", object_key(key), render_value(value, indent + 1)))
-        .collect::<Vec<_>>();
-      format!("{{\n{},\n{close}}}", items.join(",\n"))
-    },
-  }
-}
-
-fn simple(value: &Json) -> bool {
-  match value {
-    Json::Null | Json::Bool(_) | Json::Number(_) => true,
-    Json::String(value) => !value.contains('\n'),
-    _ => false,
-  }
-}
-
-fn render_string(value: &str) -> String {
-  if value.contains('\n') && !value.contains("\"\"\"") {
-    return format!("\"\"\"{value}\"\"\"");
-  }
-  let mut out = String::with_capacity(value.len() + 2);
-  out.push('"');
-  for ch in value.chars() {
-    match ch {
-      '\\' => out.push_str("\\\\"),
-      '"' => out.push_str("\\\""),
-      '\n' => out.push_str("\\n"),
-      '\r' => out.push_str("\\r"),
-      '\t' => out.push_str("\\t"),
-      '\0' => out.push_str("\\0"),
-      other => out.push(other),
-    }
-  }
-  out.push('"');
-  out
-}
-
-fn render_string_array(values: &[String]) -> String {
-  let items = values
-    .iter()
-    .map(|value| render_string(value))
-    .collect::<Vec<_>>();
-  format!("[{}]", items.join(", "))
-}
-
-fn name(value: &str) -> String {
-  if is_ident(value) {
-    value.to_string()
-  } else {
-    render_string(value)
-  }
-}
-
-fn object_key(value: &str) -> String {
-  name(value)
-}
-
-fn is_ident(value: &str) -> bool {
-  let mut chars = value.chars();
-  match chars.next() {
-    Some(first) if first.is_ascii_alphabetic() || first == '_' => {},
-    _ => return false,
-  }
-  chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
 }
 
 #[derive(Default)]
@@ -981,6 +831,43 @@ model User {
     assert!(first.contains("// trailing"), "{first}");
     assert!(first.ends_with('\n'));
     assert!(!first.contains('\r'));
+  }
+
+  #[test]
+  fn multi_line_values_use_sql_fences() {
+    let raw = "version 1\n\nview active_users {\n  definition = \"select 1\\nselect 2\"\n}\n";
+    let first = format_str(raw, Path::new("schema.midas")).expect("format");
+    assert!(first.contains("definition = sql`"), "{first}");
+    assert!(first.contains("    select 1\n    select 2\n    `"), "{first}");
+    let second = format_str(&first, Path::new("schema.midas")).expect("format again");
+    assert_eq!(first, second);
+  }
+
+  #[test]
+  fn with_map_entries_use_fences_and_round_trip() {
+    let raw = "version 1\n\nview rollup {\n  with = { monthly = \"select 1\\nselect 2\" }\n  definition = \"select * from monthly\"\n}\n";
+    let first = format_str(raw, Path::new("schema.midas")).expect("format");
+    assert!(first.contains("with = {"), "{first}");
+    assert!(first.contains("monthly = sql`"), "{first}");
+    assert!(first.contains("      select 1"), "{first}");
+    let second = format_str(&first, Path::new("schema.midas")).expect("format again");
+    assert_eq!(first, second);
+
+    let first_ast = parse_str(raw, Path::new("schema.midas")).expect("parse").ast;
+    let second_ast = parse_str(&first, Path::new("schema.midas"))
+      .expect("parse formatted")
+      .ast;
+    let first_ir = crate::schema::resolve::resolve(first_ast).expect("resolve");
+    let second_ir = crate::schema::resolve::resolve(second_ast).expect("resolve formatted");
+    assert_eq!(first_ir, second_ir);
+  }
+
+  #[test]
+  fn values_that_cannot_round_trip_keep_raw_strings() {
+    let raw = "version 1\n\nview v {\n  definition = \"select 1 \\nselect 2\"\n}\n";
+    let formatted = format_str(raw, Path::new("schema.midas")).expect("format");
+    assert!(formatted.contains("\"\"\""), "{formatted}");
+    assert!(!formatted.contains("sql`"), "{formatted}");
   }
 
   #[test]

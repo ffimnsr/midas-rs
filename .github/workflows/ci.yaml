@@ -68,9 +68,11 @@ jobs:
       - name: Validate and format-check fixtures
         run: |
           set -eu
-          for file in crates/midas-schema/tests/fixtures/dsl/v1/*.toml schemas/todo-app.toml contrib/todo-app/schema.toml; do
+          for file in crates/midas-schema/tests/fixtures/dsl/v1/*.toml schemas/todo-app.toml schemas/views.toml contrib/todo-app/schema.toml; do
             target/debug/midas schema validate "$file"
             target/debug/midas schema validate --json "$file" >/dev/null
+            target/debug/midas schema lint "$file"
+            target/debug/midas schema lint --json "$file" >/dev/null
             target/debug/midas schema format --check "$file"
           done
           for file in crates/midas-schema/tests/fixtures/dsl/v1/directory/*.toml; do
@@ -90,9 +92,9 @@ jobs:
         with:
           toolchain: stable
       - name: Run parity tests
-        run: cargo test -p midas-schema --test phase9_parity --locked --quiet
+        run: cargo test -p midas-schema --test phase9_parity --test phase11 --locked --quiet
       - name: Run schema.midas CLI tests
-        run: cargo test -p midas-cli --test phase9 --locked --quiet
+        run: cargo test -p midas-cli --test phase9 --test phase11 --locked --quiet
       - name: Build midas
         run: cargo build -p midas-cli --locked --quiet
       - name: Validate and format-check schema.midas examples
@@ -100,14 +102,16 @@ jobs:
           set -eu
           for file in schemas/*.midas contrib/todo-app/schema.midas crates/midas-schema/tests/fixtures/parity/v1/*.midas; do
             target/debug/midas schema validate "$file"
+            target/debug/midas schema lint "$file"
             target/debug/midas schema format --check "$file"
           done
           cmp schemas/full.midas crates/midas-schema/tests/fixtures/parity/v1/full.midas
+          cmp schemas/views.midas crates/midas-schema/tests/fixtures/parity/v1/views.midas
           cmp schemas/todo-app.midas contrib/todo-app/schema.midas
       - name: Check TOML and MIDAS examples agree
         run: |
           set -eu
-          for pair in full kitchen-sink minimal; do
+          for pair in full kitchen-sink minimal views; do
             target/debug/midas schema sql "crates/midas-schema/tests/fixtures/parity/v1/$pair.toml" \
               --output "$RUNNER_TEMP/$pair.toml.sql"
             target/debug/midas schema sql "crates/midas-schema/tests/fixtures/parity/v1/$pair.midas" \
@@ -553,7 +557,7 @@ jobs:
       - name: Run library integration suites
         run: >-
           cargo test --locked -p midas-schema --all-features --quiet
-          --test phase5_introspect --test phase7_hardening
+          --test phase5_introspect --test phase7_hardening --test phase10_seed
           -- --ignored --test-threads=1
       - name: Run engine and container suites
         run: >-
@@ -581,10 +585,15 @@ jobs:
         run: >-
           cargo test --locked -p midas --all-features --quiet
           --test phase1_sqlite --test phase2_sqlite --test sqlite_harness
+          --test phase10_seed
       - name: Run schema SQLite integration suites
         run: >-
           cargo test --locked -p midas-schema --all-features --quiet
           --test phase4_diff --test phase7_hardening
+      - name: Run CLI seeding and setup suites
+        run: >-
+          cargo test --locked -p midas-cli --all-features --quiet
+          --test phase10
   fuzz-smoke:
     runs-on: ubuntu-latest
     needs:

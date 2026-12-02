@@ -195,6 +195,39 @@ impl<'a> Scanner<'a> {
     }
   }
 
+  fn scan_sql_fence(&mut self) -> Result<(String, Span)> {
+    let open_span = self.span_here();
+    self.bump();
+    let content_start = self.index;
+    let mut line_start = self.index;
+    loop {
+      let mut end = line_start;
+      while end < self.bytes.len() && self.bytes[end] != b'\n' {
+        end += 1;
+      }
+      let line = &self.raw[line_start..end];
+      if line.trim_start().starts_with('`') {
+        let closing_indent = line.chars().take_while(|ch| *ch == ' ' || *ch == '\t').count();
+        let content = &self.raw[content_start..line_start];
+        let normalized = normalize_fence(content, closing_indent);
+        let Some(offset) = line.find('`') else {
+          return Err(error(self.path, open_span, "`", "unterminated sql heredoc"));
+        };
+        let target = line_start + offset + 1;
+        while self.index < target {
+          self.bump();
+        }
+        let end_span = self.span_here();
+        let span = Span::new(open_span.start, end_span.start, open_span.line, open_span.column);
+        return Ok((normalized, span));
+      }
+      if end >= self.bytes.len() {
+        return Err(error(self.path, open_span, "`", "unterminated sql heredoc"));
+      }
+      line_start = end + 1;
+    }
+  }
+
   fn scan_number(&mut self) -> Result<(TokenKind, Span)> {
     let span = self.span_here();
     let start = self.index;
@@ -316,12 +349,25 @@ pub fn lex(raw: &str, path: &Path) -> Result<Vec<Token>> {
           },
           Some(byte) if byte.is_ascii_alphabetic() || byte == b'_' => {
             let (kind, span) = scanner.scan_ident();
-            Token {
-              kind,
-              text: scanner.raw[span.start..span.end].to_string(),
-              span,
-              leading: Vec::new(),
-              trailing: Vec::new(),
+            let is_fence =
+              matches!(&kind, TokenKind::Ident(name) if name == "sql") && scanner.peek() == Some(b'`');
+            if is_fence {
+              let (value, fence_span) = scanner.scan_sql_fence()?;
+              Token {
+                kind: TokenKind::SqlFence(value),
+                text: scanner.raw[span.start..fence_span.end].to_string(),
+                span: Span::new(span.start, fence_span.end, span.line, span.column),
+                leading: Vec::new(),
+                trailing: Vec::new(),
+              }
+            } else {
+              Token {
+                kind,
+                text: scanner.raw[span.start..span.end].to_string(),
+                span,
+                leading: Vec::new(),
+                trailing: Vec::new(),
+              }
             }
           },
           Some(byte) => {
@@ -383,6 +429,55 @@ pub fn lex(raw: &str, path: &Path) -> Result<Vec<Token>> {
   }
 }
 
+/// Normalize heredoc content: fold CRLF, drop edge blank lines, dedent by the
+/// closing fence column bounded by the minimum content indentation, keep
+/// interior blank lines, and trim per-line trailing whitespace.
+pub(super) fn normalize_fence(content: &str, closing_indent: usize) -> String {
+  let folded = content.replace("\r\n", "\n").replace('\r', "\n");
+  let mut lines: Vec<&str> = folded.split('\n').collect();
+  while lines.first().is_some_and(|line| line.trim().is_empty()) {
+    lines.remove(0);
+  }
+  while lines.last().is_some_and(|line| line.trim().is_empty()) {
+    lines.pop();
+  }
+  let min_indent = lines
+    .iter()
+    .filter(|line| !line.trim().is_empty())
+    .map(|line| leading_whitespace(line))
+    .min()
+    .unwrap_or(0);
+  let dedent = closing_indent.min(min_indent);
+  lines
+    .iter()
+    .map(|line| {
+      if line.trim().is_empty() {
+        String::new()
+      } else {
+        strip_leading(line, dedent)
+          .trim_end_matches([' ', '\t'])
+          .to_string()
+      }
+    })
+    .collect::<Vec<_>>()
+    .join("\n")
+}
+
+fn leading_whitespace(line: &str) -> usize {
+  line.chars().take_while(|ch| *ch == ' ' || *ch == '\t').count()
+}
+
+fn strip_leading(line: &str, count: usize) -> &str {
+  let mut index = 0usize;
+  for ch in line.chars().take(count) {
+    if ch != ' ' && ch != '\t' {
+      break;
+    }
+    index += ch.len_utf8();
+  }
+  &line[index..]
+}
+
 fn attach_comment(tokens: &mut [Token], pending: &mut Vec<Comment>, comment: Comment) {
   if let Some(last) = tokens.last_mut() {
     if last.span.line == comment.span.line && last.kind != TokenKind::Eof {
@@ -432,6 +527,69 @@ mod tests {
       TokenKind::RawStr(value) => assert_eq!(value, "select 1;\nselect 2;"),
       other => panic!("unexpected token {other:?}"),
     }
+  }
+
+  #[test]
+  fn sql_fences_normalize_content() {
+    let tokens = lex_ok("body = sql`\n    select 1\n    select 2\n    `\n");
+    match &tokens[2].kind {
+      TokenKind::SqlFence(value) => assert_eq!(value, "select 1\nselect 2"),
+      other => panic!("unexpected token {other:?}"),
+    }
+
+    let tokens = lex_ok("body = sql`\n\r\n    select 1  \r\n\r\n    `\n");
+    match &tokens[2].kind {
+      TokenKind::SqlFence(value) => assert_eq!(value, "select 1"),
+      other => panic!("unexpected token {other:?}"),
+    }
+  }
+
+  #[test]
+  fn sql_fences_respect_the_closing_column() {
+    let tokens = lex_ok("body = sql`\n      select 1\n    `\n");
+    match &tokens[2].kind {
+      TokenKind::SqlFence(value) => assert_eq!(value, "  select 1"),
+      other => panic!("unexpected token {other:?}"),
+    }
+    let tokens = lex_ok("body = sql`\n    select 1\n      `\n");
+    match &tokens[2].kind {
+      TokenKind::SqlFence(value) => assert_eq!(value, "select 1"),
+      other => panic!("unexpected token {other:?}"),
+    }
+  }
+
+  #[test]
+  fn sql_fences_allow_backticks_inside_content() {
+    let tokens = lex_ok("body = sql`\n    select `x` from t\n    `\n");
+    match &tokens[2].kind {
+      TokenKind::SqlFence(value) => assert_eq!(value, "select `x` from t"),
+      other => panic!("unexpected token {other:?}"),
+    }
+  }
+
+  #[test]
+  fn sql_fences_work_inside_inline_objects() {
+    let tokens = lex_ok("with = { monthly = sql`\n      select 1\n      `\n}\n");
+    assert!(tokens.iter().any(|token| matches!(
+      &token.kind,
+      TokenKind::SqlFence(value) if value == "select 1"
+    )));
+  }
+
+  #[test]
+  fn unterminated_sql_fence_is_rejected_with_position() {
+    let error = lex("body = sql`\n  select 1\n", Path::new("schema.midas")).expect_err("fence");
+    let message = error.to_string();
+    assert!(message.contains("unterminated sql heredoc"), "{message}");
+    assert!(message.contains(":1:"), "{message}");
+  }
+
+  #[test]
+  fn fence_normalization_is_deterministic() {
+    let raw = "body = sql`\n    select 1\n\n    select 2\n    `\n";
+    let first = lex_ok(raw);
+    let second = lex_ok(raw);
+    assert_eq!(first, second);
   }
 
   #[test]

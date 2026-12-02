@@ -265,17 +265,27 @@ mod tests {
   }
 
   #[test]
-  fn build_cli_omits_removed_commands() {
+  fn build_cli_registers_faker_and_setup() {
     let app = build_cli("midas", false);
     let names = app
       .get_subcommands()
       .map(|command| command.get_name())
       .collect::<Vec<_>>();
 
-    for removed in ["faker", "update", "seed", "upto", "drop"] {
+    for removed in ["update", "upto", "drop"] {
       assert!(!names.contains(&removed), "`{removed}` must be removed");
     }
-    for present in ["init", "add", "run", "info", "list", "resolve", "completion"] {
+    for present in [
+      "init",
+      "add",
+      "run",
+      "info",
+      "list",
+      "resolve",
+      "completion",
+      "faker",
+      "setup",
+    ] {
       assert!(names.contains(&present), "`{present}` must exist");
     }
   }

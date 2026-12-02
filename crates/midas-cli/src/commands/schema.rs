@@ -36,6 +36,17 @@ pub fn register(app: Command) -> Command {
           ),
       )
       .subcommand(
+        Command::new("lint")
+          .about("Warn about unknown table and column references in view SQL")
+          .arg(path_arg())
+          .arg(
+            Arg::new("json")
+              .long("json")
+              .help("Emit machine-readable warnings")
+              .action(clap::ArgAction::SetTrue),
+          ),
+      )
+      .subcommand(
         Command::new("sql")
           .about("Emit create-from-empty Postgres SQL")
           .arg(path_arg())
@@ -133,6 +144,7 @@ pub fn dispatch(name: &str, matches: &ArgMatches, _: &Context) -> Result<()> {
   };
   match subcommand {
     "validate" => validate(sub),
+    "lint" => lint(sub),
     "sql" => sql(sub),
     "format" | "fmt" => format(sub),
     "convert" => convert(sub),
@@ -180,6 +192,30 @@ fn validate(matches: &ArgMatches) -> Result<()> {
       Err(error.into())
     },
   }
+}
+
+fn lint(matches: &ArgMatches) -> Result<()> {
+  let path = source::resolve(matches.get_one::<String>("path").map(String::as_str))?;
+  anyhow::ensure!(path.is_file(), "`schema lint` expects a file");
+  let warnings = schema::lint::lint_path(&path)?;
+  if matches.get_flag("json") {
+    println!(
+      "{}",
+      serde_json::to_string(&serde_json::json!({
+        "valid": true,
+        "warnings": warnings,
+      }))?
+    );
+  } else {
+    for warning in &warnings {
+      eprintln!(
+        "warning: {}:{}:{}: {}",
+        warning.file, warning.line, warning.column, warning.message
+      );
+    }
+    println!("lint complete: {} warning(s)", warnings.len());
+  }
+  Ok(())
 }
 
 fn sql(matches: &ArgMatches) -> Result<()> {
@@ -313,7 +349,7 @@ mod tests {
       .get_subcommands()
       .map(|command| command.get_name())
       .collect::<Vec<_>>();
-    for expected in ["validate", "sql", "format", "convert", "json-schema"] {
+    for expected in ["validate", "lint", "sql", "format", "convert", "json-schema"] {
       assert!(names.contains(&expected), "missing `{expected}`");
     }
   }

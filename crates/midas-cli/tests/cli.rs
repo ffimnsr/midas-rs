@@ -32,8 +32,9 @@ fn it_should_show_help() {
     .stdout(predicate::str::contains("--source"))
     .stdout(predicate::str::contains("--help"))
     .stdout(predicate::str::contains("--version"))
-    .stdout(predicate::str::contains("faker").not())
-    .stdout(predicate::str::contains("seed").not())
+    .stdout(predicate::str::contains("faker"))
+    .stdout(predicate::str::contains("seed"))
+    .stdout(predicate::str::contains("setup"))
     .stdout(predicate::str::contains("update").not());
 }
 

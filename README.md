@@ -111,6 +111,23 @@ The `version = 1` contract and compatibility rules are in
 rules are in [`docs/schema-midas.md`](docs/schema-midas.md). Both formats emit
 byte-identical SQL.
 
+### Seeding and setup
+
+```shell
+# Apply deterministic development data to an existing database
+midas faker --seed-file seed.toml
+midas faker --reset --yes --dry-run --json
+
+# Create the database, apply migrations or the schema DSL, and seed it
+midas setup --from auto
+midas setup --from schema --accept-data-loss
+```
+
+Seeds live in `seed.toml` and never contain DDL or runtime code. The same
+master seed, reference time, and starting data produce byte-identical rows. The
+full grammar, provider catalogue, reset semantics, and JSON summary shape are
+documented in [`docs/seeding.md`](docs/seeding.md).
+
 ```sh
 # Optional Prisma-like authoring source
 midas schema validate schema.midas
@@ -246,7 +263,7 @@ Follow the instruction below to install and use `midas` on your system.
 
 - [x] TOML DSL for creating database objects
 - [x] SQLx codegen and offline metadata (`generate`, `prepare`)
-- [ ] Add functionality for `setup` and `faker` commands.
+- [x] `setup` and `faker` commands backed by deterministic `seed.toml` data
 
 ## License
 

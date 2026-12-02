@@ -7,6 +7,7 @@ pub mod expr;
 pub mod format;
 pub mod introspect;
 pub mod ir;
+pub mod lint;
 pub mod midas;
 pub mod naming;
 pub mod parse;

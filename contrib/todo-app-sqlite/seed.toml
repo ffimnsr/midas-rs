@@ -1,0 +1,21 @@
+version = 1
+
+# Deterministic development data. This demo uses migrations, so seed with:
+#   midas setup --from migrations
+# or against an existing file:
+#   midas faker --reset --yes
+
+[[seed]]
+table = "projects"
+count = 2
+[seed.faker]
+name = "company"
+
+[[seed]]
+table = "todos"
+count = 6
+[seed.faker]
+title = "sentence"
+status = { enum = ["pending", "in_progress", "done"] }
+priority = { int = { min = 1, max = 5 } }
+tags = { constant = "[\"demo\"]" }

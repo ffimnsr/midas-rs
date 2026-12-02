@@ -21,3 +21,4 @@ pub use midas::{
 pub mod codegen;
 pub mod offline;
 pub mod schema;
+pub mod seed;

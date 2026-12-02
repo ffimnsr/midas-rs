@@ -30,6 +30,7 @@ use crate::schema::ast;
 use crate::Result;
 
 mod syntax;
+mod values;
 
 const TOP_KINDS: &[&str] = &[
   "project",

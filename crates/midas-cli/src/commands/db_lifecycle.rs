@@ -75,18 +75,7 @@ pub fn dispatch(name: &str, matches: &ArgMatches, context: &Context) -> Result<(
 }
 
 fn create(context: &Context, from_migrations: Option<&String>, from_schema: Option<&String>) -> Result<()> {
-  let database_url = context.config.require_database_url()?;
-  let name = sequel::database_name(database_url)?;
-  let mut admin = sequel::connect_admin(&context.config)?;
-
-  if admin.database_exists(&name)? {
-    println!("Database `{name}` already exists.");
-  } else {
-    admin
-      .create_database(&name)
-      .with_context(|| format!("failed to create database `{name}`"))?;
-    println!("Created database `{name}`.");
-  }
+  ensure_database(context)?;
 
   if let Some(dir) = from_migrations {
     let mut config = context.config.clone();
@@ -105,6 +94,29 @@ fn create(context: &Context, from_migrations: Option<&String>, from_schema: Opti
   }
 
   Ok(())
+}
+
+/// Ensure the configured database exists, reporting whether it was created.
+pub(crate) fn ensure_database(context: &Context) -> Result<bool> {
+  let database_url = context.config.require_database_url()?;
+  let name = sequel::database_name(database_url)?;
+  let mut admin = sequel::connect_admin(&context.config)?;
+
+  if admin.database_exists(&name)? {
+    println!("Database `{name}` already exists.");
+    return Ok(false);
+  }
+
+  if context.dry_run {
+    println!("Would create database `{name}`.");
+    return Ok(false);
+  }
+
+  admin
+    .create_database(&name)
+    .with_context(|| format!("failed to create database `{name}`"))?;
+  println!("Created database `{name}`.");
+  Ok(true)
 }
 
 fn drop_database(context: &Context) -> Result<()> {

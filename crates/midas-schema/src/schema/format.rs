@@ -47,6 +47,8 @@ pub(crate) const FIELD_ORDER: &[&str] = &[
   "version",
   "materialized",
   "definition",
+  "with",
+  "recursive",
   "with_data",
   "options",
   "check_option",

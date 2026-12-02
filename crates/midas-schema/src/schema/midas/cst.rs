@@ -24,6 +24,8 @@ pub enum TokenKind {
   Str(String),
   /// Triple-quoted raw string.
   RawStr(String),
+  /// Raw `sql` heredoc content.
+  SqlFence(String),
   /// Integer literal.
   Int(i64),
   /// Floating-point literal.
@@ -78,6 +80,7 @@ impl Token {
       TokenKind::Eof => "end of file".to_string(),
       TokenKind::Str(_) => "string".to_string(),
       TokenKind::RawStr(_) => "multi-line string".to_string(),
+      TokenKind::SqlFence(_) => "sql heredoc".to_string(),
       _ => self.text.clone(),
     }
   }

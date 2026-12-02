@@ -23,6 +23,8 @@ wildcards = "deny"
 deny = [
   { name = "openssl" },
   { name = "dotenv" },
+  { name = "faker" },
+  { name = "fake" },
 ]
 
 [sources]

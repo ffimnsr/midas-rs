@@ -464,6 +464,24 @@ tested.
 **Exit:** every AST field has a `.midas` spelling; fixture pairs emit
 byte-identical SQL; TOML stays canonical and the default.
 
+### M9 — Seeding and setup (M)
+
+- Deterministic `seed.toml` v1 with an owned PRNG and schema-aware providers.
+- `midas faker` for existing databases and `midas setup` for bootstrap.
+- FK ordering, unique planning, reset via ordered `DELETE`s, state refresh.
+
+**Exit:** Postgres and SQLite integration suites prove counts, FK integrity,
+determinism, rollback, reset safety, and JSON summaries.
+
+### M10 — SQL heredocs and view authoring (S)
+
+- `sql` heredocs in `schema.midas` with deterministic normalization.
+- CTE `with`/`recursive` sugar for views in both formats, composed at resolve.
+- Optional `schema lint` for unknown view relations and columns.
+
+**Exit:** identical IR and byte-identical SQL for TOML/MIDAS pairs; fences,
+CTE sugar, formatter idempotence, and lint warnings are covered by tests and CI.
+
 ---
 
 ## 6. Concrete file changes
