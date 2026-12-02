@@ -1931,7 +1931,7 @@ checksum = "c2a86d3146ed3995b5913c414f6664344b9617457320782e64f0bb44afd49d74"
 
 [[package]]
 name = "midas"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "console",
  "crc",
@@ -1961,11 +1961,11 @@ dependencies = [
 
 [[package]]
 name = "midas-macros"
-version = "0.8.1"
+version = "0.8.2"
 
 [[package]]
 name = "midas-migrate-cli"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -1991,7 +1991,7 @@ dependencies = [
 
 [[package]]
 name = "midas-schema"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "heck",
  "hex",
