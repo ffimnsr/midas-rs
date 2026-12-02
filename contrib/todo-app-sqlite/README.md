@@ -63,7 +63,7 @@ midas run      # re-apply
 Reset the database:
 
 ```sh
-midas db reset
+midas db reset --yes
 cargo run
 ```
 

@@ -108,6 +108,6 @@ Regenerate it with `midas prepare` (shown above) or `cargo sqlx prepare`.
 ## Reset the demo database
 
 ```sh
-midas db reset   # drop and recreate
+midas db reset --yes   # drop and recreate
 cargo run        # migrations and seed data
 ```

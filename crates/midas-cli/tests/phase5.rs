@@ -93,7 +93,7 @@ fn db_create_from_schema_pull_round_trips() {
   .failure()
   .stderr(predicate::str::contains("already exists"));
 
-  common::run_midas(&["--database", &url, "db", "drop"], temp.path()).success();
+  common::run_midas(&["--database", &url, "db", "drop", "--yes"], temp.path()).success();
 }
 
 #[test]
@@ -154,7 +154,7 @@ fn db_push_applies_desired_schema() {
   assert!(fs::read_to_string(output)
     .expect("pull")
     .contains("name = \"extra\""));
-  common::run_midas(&["--database", &url, "db", "drop"], temp.path()).success();
+  common::run_midas(&["--database", &url, "db", "drop", "--yes"], temp.path()).success();
 }
 
 #[test]
@@ -232,7 +232,7 @@ fn migrate_dev_uses_shadow_database_and_detects_drift() {
   )
   .success();
 
-  common::run_midas(&["--database", &url, "db", "drop"], temp.path()).success();
+  common::run_midas(&["--database", &url, "db", "drop", "--yes"], temp.path()).success();
 }
 
 #[test]
@@ -301,6 +301,6 @@ fn db_create_from_schema_supports_sqlx_prepare() {
     String::from_utf8_lossy(&check.stderr)
   );
 
-  common::run_midas(&["--database", &url, "db", "drop"], temp.path()).success();
+  common::run_midas(&["--database", &url, "db", "drop", "--yes"], temp.path()).success();
   let _ = schema;
 }

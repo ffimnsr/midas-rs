@@ -1,6 +1,13 @@
 //! Database lifecycle commands composed under `midas db`.
 
+use std::io::{
+  self,
+  IsTerminal,
+  Write,
+};
+
 use anyhow::{
+  bail,
   Context as _,
   Result,
 };
@@ -40,15 +47,27 @@ pub fn subcommands() -> Vec<Command> {
           .help("Apply the schema DSL create-from-empty SQL")
           .num_args(1),
       ),
-    Command::new("drop").about("Drop the configured database").arg(
-      Arg::new("force")
-        .long("force")
-        .help("Skip confirmation checks")
-        .action(clap::ArgAction::SetTrue),
-    ),
-    Command::new("reset").about("Drop and recreate the configured database"),
+    with_drop_flags(Command::new("drop").about("Drop the configured database")),
+    with_drop_flags(Command::new("reset").about("Drop and recreate the configured database")),
     Command::new("exists").about("Check whether the configured database exists"),
   ]
+}
+
+fn with_drop_flags(command: Command) -> Command {
+  command
+    .arg(
+      Arg::new("yes")
+        .short('y')
+        .long("yes")
+        .help("Confirm the destructive operation")
+        .action(clap::ArgAction::SetTrue),
+    )
+    .arg(
+      Arg::new("force")
+        .long("force")
+        .help("Terminate active connections before dropping (Postgres)")
+        .action(clap::ArgAction::SetTrue),
+    )
 }
 
 /// Whether this module owns the given subcommand name.
@@ -64,11 +83,8 @@ pub fn dispatch(name: &str, matches: &ArgMatches, context: &Context) -> Result<(
       matches.get_one::<String>("from-migrations"),
       matches.get_one::<String>("from-schema"),
     ),
-    "drop" => drop_database(context),
-    "reset" => {
-      drop_database(context)?;
-      create(context, None, None)
-    },
+    "drop" => drop_database(context, matches.get_flag("yes"), matches.get_flag("force")),
+    "reset" => reset_database(context, matches.get_flag("yes"), matches.get_flag("force")),
     "exists" => exists(context),
     other => anyhow::bail!("unknown db lifecycle subcommand `{other}`"),
   }
@@ -98,8 +114,7 @@ fn create(context: &Context, from_migrations: Option<&String>, from_schema: Opti
 
 /// Ensure the configured database exists, reporting whether it was created.
 pub(crate) fn ensure_database(context: &Context) -> Result<bool> {
-  let database_url = context.config.require_database_url()?;
-  let name = sequel::database_name(database_url)?;
+  let name = configured_database_name(context)?;
   let mut admin = sequel::connect_admin(&context.config)?;
 
   if admin.database_exists(&name)? {
@@ -119,9 +134,8 @@ pub(crate) fn ensure_database(context: &Context) -> Result<bool> {
   Ok(true)
 }
 
-fn drop_database(context: &Context) -> Result<()> {
-  let database_url = context.config.require_database_url()?;
-  let name = sequel::database_name(database_url)?;
+fn drop_database(context: &Context, yes: bool, force: bool) -> Result<()> {
+  let name = configured_database_name(context)?;
   let mut admin = sequel::connect_admin(&context.config)?;
 
   if !admin.database_exists(&name)? {
@@ -129,16 +143,72 @@ fn drop_database(context: &Context) -> Result<()> {
     return Ok(());
   }
 
-  admin
-    .force_drop_database(&name)
-    .with_context(|| format!("failed to drop database `{name}`"))?;
+  if context.dry_run {
+    if force {
+      println!("Would force drop database `{name}`.");
+    } else {
+      println!("Would drop database `{name}`.");
+    }
+    return Ok(());
+  }
+
+  confirm_drop(&name, yes)?;
+
+  if force {
+    admin.force_drop_database(&name)
+  } else {
+    admin.drop_database(&name)
+  }
+  .with_context(|| format!("failed to drop database `{name}`"))?;
   println!("Dropped database `{name}`.");
   Ok(())
 }
 
-fn exists(context: &Context) -> Result<()> {
+fn reset_database(context: &Context, yes: bool, force: bool) -> Result<()> {
+  if context.dry_run {
+    drop_database(context, yes, force)?;
+    let name = configured_database_name(context)?;
+    println!("Would create database `{name}`.");
+    return Ok(());
+  }
+
+  drop_database(context, yes, force)?;
+  create(context, None, None)
+}
+
+fn confirm_drop(name: &str, yes: bool) -> Result<()> {
+  if yes {
+    return Ok(());
+  }
+
+  if !io::stdin().is_terminal() {
+    bail!("dropping database `{name}` requires confirmation; pass --yes in non-interactive mode");
+  }
+
+  eprint!("Drop database `{name}`? This cannot be undone. [y/N] ");
+  io::stderr()
+    .flush()
+    .context("failed to write confirmation prompt")?;
+
+  let mut answer = String::new();
+  io::stdin()
+    .read_line(&mut answer)
+    .context("failed to read confirmation")?;
+
+  if matches!(answer.trim().to_ascii_lowercase().as_str(), "y" | "yes") {
+    Ok(())
+  } else {
+    bail!("database drop cancelled")
+  }
+}
+
+fn configured_database_name(context: &Context) -> Result<String> {
   let database_url = context.config.require_database_url()?;
-  let name = sequel::database_name(database_url)?;
+  Ok(sequel::database_name(database_url)?)
+}
+
+fn exists(context: &Context) -> Result<()> {
+  let name = configured_database_name(context)?;
   let mut admin = sequel::connect_admin(&context.config)?;
   let exists = admin.database_exists(&name)?;
   if exists {

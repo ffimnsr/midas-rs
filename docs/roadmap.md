@@ -612,8 +612,8 @@ minimum bar before M1 can be considered complete.
       it or remove it from help. The same applies to `setup` in the README.
 - [ ] `faker` and `update` are `unimplemented!()` and will panic. Remove them from help
       until implemented, or implement `update` safely.
-- [ ] `drop` has no confirmation and is immediately destructive; require `--force` and
-      an interactive confirmation.
+- [x] `drop` and `reset` require interactive confirmation or `--yes`; `--force`
+      terminates active connections; `--dry-run` previews without destructive changes.
 - [ ] `init` overwrites `.env.midas` and implicitly creates a SQLite database. Replace
       it with `midas.toml` + `schema.toml` scaffolding, refuse to overwrite, and do not
       create a database unless asked.
