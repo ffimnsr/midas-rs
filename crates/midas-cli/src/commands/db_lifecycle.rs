@@ -20,7 +20,11 @@ use midas::commander::{
   Migrator,
   MigratorOptions,
 };
-use midas::config::Config;
+use midas::config::{
+  Config,
+  ProcessEnv,
+};
+use midas::safety::production_like_environment;
 use midas::{
   migration,
   sequel,
@@ -68,6 +72,29 @@ fn with_drop_flags(command: Command) -> Command {
         .help("Terminate active connections before dropping (Postgres)")
         .action(clap::ArgAction::SetTrue),
     )
+    .arg(
+      Arg::new("allow-production")
+        .long("allow-production")
+        .help("Allow dropping production-like environments")
+        .action(clap::ArgAction::SetTrue),
+    )
+}
+
+#[derive(Debug, Clone, Copy)]
+struct DropOptions {
+  yes: bool,
+  force: bool,
+  allow_production: bool,
+}
+
+impl DropOptions {
+  fn from_matches(matches: &ArgMatches) -> Self {
+    Self {
+      yes: matches.get_flag("yes"),
+      force: matches.get_flag("force"),
+      allow_production: matches.get_flag("allow-production"),
+    }
+  }
 }
 
 /// Whether this module owns the given subcommand name.
@@ -83,8 +110,8 @@ pub fn dispatch(name: &str, matches: &ArgMatches, context: &Context) -> Result<(
       matches.get_one::<String>("from-migrations"),
       matches.get_one::<String>("from-schema"),
     ),
-    "drop" => drop_database(context, matches.get_flag("yes"), matches.get_flag("force")),
-    "reset" => reset_database(context, matches.get_flag("yes"), matches.get_flag("force")),
+    "drop" => drop_database(context, DropOptions::from_matches(matches)),
+    "reset" => reset_database(context, DropOptions::from_matches(matches)),
     "exists" => exists(context),
     other => anyhow::bail!("unknown db lifecycle subcommand `{other}`"),
   }
@@ -134,7 +161,8 @@ pub(crate) fn ensure_database(context: &Context) -> Result<bool> {
   Ok(true)
 }
 
-fn drop_database(context: &Context, yes: bool, force: bool) -> Result<()> {
+fn drop_database(context: &Context, options: DropOptions) -> Result<()> {
+  check_production(options, context.dry_run)?;
   let name = configured_database_name(context)?;
   let mut admin = sequel::connect_admin(&context.config)?;
 
@@ -144,7 +172,7 @@ fn drop_database(context: &Context, yes: bool, force: bool) -> Result<()> {
   }
 
   if context.dry_run {
-    if force {
+    if options.force {
       println!("Would force drop database `{name}`.");
     } else {
       println!("Would drop database `{name}`.");
@@ -152,9 +180,9 @@ fn drop_database(context: &Context, yes: bool, force: bool) -> Result<()> {
     return Ok(());
   }
 
-  confirm_drop(&name, yes)?;
+  confirm_drop(&name, options.yes)?;
 
-  if force {
+  if options.force {
     admin.force_drop_database(&name)
   } else {
     admin.drop_database(&name)
@@ -164,16 +192,26 @@ fn drop_database(context: &Context, yes: bool, force: bool) -> Result<()> {
   Ok(())
 }
 
-fn reset_database(context: &Context, yes: bool, force: bool) -> Result<()> {
+fn reset_database(context: &Context, options: DropOptions) -> Result<()> {
   if context.dry_run {
-    drop_database(context, yes, force)?;
+    drop_database(context, options)?;
     let name = configured_database_name(context)?;
     println!("Would create database `{name}`.");
     return Ok(());
   }
 
-  drop_database(context, yes, force)?;
+  drop_database(context, options)?;
   create(context, None, None)
+}
+
+fn check_production(options: DropOptions, dry_run: bool) -> Result<()> {
+  if options.allow_production || dry_run {
+    return Ok(());
+  }
+  if let Some(value) = production_like_environment(&ProcessEnv) {
+    bail!("refusing to drop a {value}-like environment; pass --allow-production to override");
+  }
+  Ok(())
 }
 
 fn confirm_drop(name: &str, yes: bool) -> Result<()> {

@@ -214,15 +214,10 @@ pub fn check_production(env: &dyn EnvSource, allow_production: bool, dry_run: bo
   if allow_production || dry_run {
     return Ok(());
   }
-  for key in ["MIDAS_ENV", "APP_ENV"] {
-    if let Some(value) = env.var(key) {
-      let value = value.trim().to_ascii_lowercase();
-      if matches!(value.as_str(), "production" | "prod" | "staging") {
-        return Err(Error::seed(format!(
-          "refusing to seed a {value}-like environment; pass --allow-production to override"
-        )));
-      }
-    }
+  if let Some(value) = crate::safety::production_like_environment(env) {
+    return Err(Error::seed(format!(
+      "refusing to seed a {value}-like environment; pass --allow-production to override"
+    )));
   }
   Ok(())
 }

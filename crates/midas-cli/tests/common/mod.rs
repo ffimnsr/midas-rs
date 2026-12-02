@@ -21,6 +21,7 @@ use assert_cmd::{
 static COUNTER: AtomicI64 = AtomicI64::new(0);
 
 pub const ENV_KEYS: &[&str] = &[
+  "APP_ENV",
   "DATABASE_URL",
   "DATABASE_URI",
   "DB_URL",
@@ -29,6 +30,7 @@ pub const ENV_KEYS: &[&str] = &[
   "MIGRATIONS_ROOT",
   "MIGRATIONS_PATH",
   "MIDAS_DATABASE_URL",
+  "MIDAS_ENV",
   "MIDAS_MIGRATIONS_DIR",
   "MIDAS_METADATA_SCHEMA",
   "MIDAS_METADATA_TABLE",
@@ -48,10 +50,18 @@ pub fn unique_name(prefix: &str) -> String {
 
 /// Run the `midas` binary with a clean environment.
 pub fn run_midas(args: &[&str], cwd: &Path) -> Assert {
+  run_midas_with_env(args, cwd, &[])
+}
+
+/// Run the `midas` binary with a clean environment plus explicit overrides.
+pub fn run_midas_with_env(args: &[&str], cwd: &Path, envs: &[(&str, &str)]) -> Assert {
   let mut command = Command::new(cargo::cargo_bin!("midas"));
   command.args(args).current_dir(cwd);
   for key in ENV_KEYS {
     command.env_remove(key);
+  }
+  for (key, value) in envs {
+    command.env(key, value);
   }
   command.assert()
 }
