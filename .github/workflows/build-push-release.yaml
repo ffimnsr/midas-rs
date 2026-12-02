@@ -150,7 +150,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MIDAS_VERSION: ${{ needs.create-release.outputs.midas_version }}
         run: |
-          count=$(gh release view "$MIDAS_VERSION" --json assets \
+          count=$(gh release view "$MIDAS_VERSION" --repo "$GITHUB_REPOSITORY" --json assets \
             --jq '[.assets[].name | select(test("^midas-.*\\.tar\\.gz$"))] | length')
           if [ "$count" -eq 0 ]; then
             echo "::error::release $MIDAS_VERSION has no platform archives"

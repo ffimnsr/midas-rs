@@ -6,6 +6,16 @@ readonly ROOT_MANIFEST="Cargo.toml"
 readonly REMOTE_NAME="${REMOTE_NAME:-origin}"
 # rustfmt.toml uses unstable options, so formatting must run on nightly.
 readonly FMT_TOOLCHAIN="${FMT_TOOLCHAIN:-nightly}"
+# Workspace-excluded manifests whose lockfiles CI verifies with --locked.
+readonly EXTERNAL_LOCK_MANIFESTS=(
+  fuzz/Cargo.toml
+  crates/midas/tests/fixtures/embedded/Cargo.toml
+)
+readonly RELEASE_LOCKFILES=(
+  Cargo.lock
+  fuzz/Cargo.lock
+  crates/midas/tests/fixtures/embedded/Cargo.lock
+)
 
 # Crates.io requires dependencies to be published before dependents.
 readonly PUBLISH_ORDER=(
@@ -154,6 +164,14 @@ update_manifest_version() {
   }
 
   mv "$tmp" "$ROOT_MANIFEST"
+}
+
+refresh_external_lockfiles() {
+  local manifest
+
+  for manifest in "${EXTERNAL_LOCK_MANIFESTS[@]}"; do
+    cargo metadata --manifest-path "$manifest" --format-version 1 >/dev/null
+  done
 }
 
 increment_version() {
@@ -324,6 +342,7 @@ main() {
   if (( version_changed == 1 )); then
     printf 'Bumping workspace version %s -> %s\n' "$old_version" "$version"
     update_manifest_version "$version"
+    refresh_external_lockfiles
     cargo check --workspace --all-targets --all-features
   else
     printf 'Releasing existing workspace version %s without a version bump\n' "$version"
@@ -335,7 +354,7 @@ main() {
   cargo test --workspace --all-features --quiet --locked
 
   if (( version_changed == 1 )); then
-    git add Cargo.toml Cargo.lock
+    git add Cargo.toml "${RELEASE_LOCKFILES[@]}"
     if (( run_verify == 1 )); then
       git commit -m "chore: release $version"
     else
