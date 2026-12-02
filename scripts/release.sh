@@ -4,6 +4,8 @@ set -Eeuo pipefail
 
 readonly ROOT_MANIFEST="Cargo.toml"
 readonly REMOTE_NAME="${REMOTE_NAME:-origin}"
+# rustfmt.toml uses unstable options, so formatting must run on nightly.
+readonly FMT_TOOLCHAIN="${FMT_TOOLCHAIN:-nightly}"
 
 # Crates.io requires dependencies to be published before dependents.
 readonly PUBLISH_ORDER=(
@@ -50,6 +52,12 @@ die() {
 
 need_cmd() {
   command -v "$1" >/dev/null 2>&1 || die "required command not found: $1"
+}
+
+ensure_fmt_toolchain() {
+  need_cmd rustup
+  rustup run "$FMT_TOOLCHAIN" rustfmt --version >/dev/null 2>&1 ||
+    die "rustfmt not installed for '$FMT_TOOLCHAIN'; run: rustup component add rustfmt --toolchain $FMT_TOOLCHAIN"
 }
 
 original_head=""
@@ -321,7 +329,8 @@ main() {
     printf 'Releasing existing workspace version %s without a version bump\n' "$version"
   fi
 
-  cargo fmt --all --check
+  ensure_fmt_toolchain
+  cargo "+$FMT_TOOLCHAIN" fmt --all --check
   cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
   cargo test --workspace --all-features --quiet --locked
 
