@@ -1,0 +1,133 @@
+{
+  "db_name": "PostgreSQL",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "origin": {
+          "Table": {
+            "name": "id",
+            "table": "todos"
+          }
+        },
+        "type_info": "Int8"
+      },
+      {
+        "name": "project_id",
+        "ordinal": 1,
+        "origin": {
+          "Table": {
+            "name": "project_id",
+            "table": "todos"
+          }
+        },
+        "type_info": "Int8"
+      },
+      {
+        "name": "title",
+        "ordinal": 2,
+        "origin": {
+          "Table": {
+            "name": "title",
+            "table": "todos"
+          }
+        },
+        "type_info": "Text"
+      },
+      {
+        "name": "status: TodoStatus",
+        "ordinal": 3,
+        "origin": {
+          "Table": {
+            "name": "status",
+            "table": "todos"
+          }
+        },
+        "type_info": {
+          "Custom": {
+            "kind": {
+              "Enum": [
+                "pending",
+                "in_progress",
+                "done"
+              ]
+            },
+            "name": "todo_status"
+          }
+        }
+      },
+      {
+        "name": "priority",
+        "ordinal": 4,
+        "origin": {
+          "Table": {
+            "name": "priority",
+            "table": "todos"
+          }
+        },
+        "type_info": "Int2"
+      },
+      {
+        "name": "tags",
+        "ordinal": 5,
+        "origin": {
+          "Table": {
+            "name": "tags",
+            "table": "todos"
+          }
+        },
+        "type_info": "TextArray"
+      },
+      {
+        "name": "metadata",
+        "ordinal": 6,
+        "origin": {
+          "Table": {
+            "name": "metadata",
+            "table": "todos"
+          }
+        },
+        "type_info": "Jsonb"
+      },
+      {
+        "name": "created_at",
+        "ordinal": 7,
+        "origin": {
+          "Table": {
+            "name": "created_at",
+            "table": "todos"
+          }
+        },
+        "type_info": "Timestamptz"
+      },
+      {
+        "name": "updated_at",
+        "ordinal": 8,
+        "origin": {
+          "Table": {
+            "name": "updated_at",
+            "table": "todos"
+          }
+        },
+        "type_info": "Timestamptz"
+      }
+    ],
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false
+    ],
+    "parameters": {
+      "Left": []
+    }
+  },
+  "hash": "e2a2784747e1213acd6d780e284d4ede527c14da061a8981cb304ec1845ad51b",
+  "query": "\n      select\n        id,\n        project_id,\n        title,\n        status as \"status: TodoStatus\",\n        priority,\n        tags,\n        metadata,\n        created_at,\n        updated_at\n      from todos\n      order by priority, id\n    "
+}

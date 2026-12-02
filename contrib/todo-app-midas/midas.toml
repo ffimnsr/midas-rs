@@ -1,0 +1,24 @@
+# Midas project configuration.
+#
+# The connection URL comes from DATABASE_URL (see .env.example). Flags such as
+# `--database` still override this file.
+
+[project]
+dialect = "postgres"
+default_schema = "public"
+# This demo intentionally uses schema.midas as its only schema source.
+schema = "schema.midas"
+
+[database]
+url_env = "DATABASE_URL"
+metadata_schema = "midas"
+metadata_table = "__schema_migrations"
+shadow_url_env = "SHADOW_DATABASE_URL"
+
+[migrations]
+dir = "migrations"
+transaction = "per-migration"
+
+[managed]
+schemas = ["public"]
+ignore_objects = []

@@ -2326,3 +2326,172 @@ faker = {
   custom columns fail with actionable table/column/type errors.
 - AC-10.14 README, docs, contrib examples, roadmap, stability policy, and CI
   gates are updated and green.
+
+# Phase 11 — SQL Heredocs, CTE Sugar & Body Authoring
+
+> Status: proposed; not started. Depends on the Phase 8 v1 stability contract
+> and the Phase 9 `schema.midas` parser, formatter, converter, and parity gate.
+> Pure authoring sugar: no IR, emitter, diff, state, or introspection change is
+> allowed.
+
+## Goals and overview
+
+Improve how SQL bodies are authored in the DSL: view definitions, function and
+procedure bodies, CTEs, checks, and raw blocks. Today they are strings with no
+dedent, no editor highlighting, and CTEs have no first-class spelling. This
+phase adds a fenced `sql` heredoc to `schema.midas`, a `with` CTE sugar for
+views in both formats, and an optional `schema lint` that cross-checks body
+SQL against the IR.
+
+Midas still emits bodies without parsing internal SQL. The improvement is
+authoring ergonomics and determinism, not a second semantic model. All sugar
+lowers to existing AST values before the IR is built.
+
+Roadmap reference: record an M9 authoring entry in `docs/roadmap.md` when this
+phase starts; operates under the Phase 8 v1 additive rule.
+
+## Rules
+
+- The IR is unchanged. Heredocs lower to plain strings; `with` composes into
+  the view definition at `resolve` time. Emitter, diff, `.midas/state.json`,
+  and introspection code paths stay untouched.
+- TOML remains canonical. The fence is a `.midas` spelling of an existing
+  feature (a string value); the TOML spelling stays `'''...'''` verbatim.
+- No feature exists only in `.midas`: the `with` sugar ships in both formats.
+- Existing string values are never re-normalized. Emitted SQL bytes for existing
+  schemas must not change; dedent applies only inside the new fence spelling.
+- Fence normalization is deterministic: CRLF folds to LF, the closing fence
+  column drives dedent bounded by the minimum content indentation, edge blank
+  lines are dropped, interior blank lines are kept, per-line trailing
+  whitespace is trimmed, and the value carries no trailing newline.
+- Semicolon rules are unchanged and positional: scalar slots (`definition`, CTE
+  entries, checks, defaults) reject `;`; `body`, procedures, and `[[raw]]`
+  allow it.
+- The formatter emits a heredoc if and only if the value contains a newline.
+- Fence content counts toward the existing file-size and token-count bounds.
+- CTE names must be unquoted-safe identifiers; a CTE named `recursive` is
+  rejected because Postgres would consume it as the `WITH RECURSIVE` keyword.
+- `schema lint` reports warnings only. It never fails a build on unknown
+  references; Postgres remains the final judge of body SQL.
+
+## Work items
+
+### 11.0 Precondition splits
+
+- [ ] Split `crates/midas-schema/src/schema/midas/format.rs` (994 LOC) before
+      adding heredoc printing; extract value printing into a new module and
+      keep both files under the 1,000-LOC threshold.
+- [ ] Extract value parsing from
+      `crates/midas-schema/src/schema/midas/parser/mod.rs` (880 LOC) into a
+      `parser/values.rs` module before adding fence branches.
+- [ ] Rerun the existing formatter, parser, and converter suites after both
+      splits; no output bytes may change.
+
+### 11.1 `sql` heredoc lexer
+
+- [ ] Add a fence token to `crates/midas-schema/src/schema/midas/lexer.rs`:
+      `sql` immediately followed by a backtick opens a fence; the fence closes
+      at the first line whose trimmed content is exactly one backtick.
+- [ ] Implement normalization exactly as the rules define it, in one function
+      with its own unit tests.
+- [ ] Reject unterminated fences with file, line, and column of the opening
+      backtick.
+- [ ] Count fence content bytes toward the existing resource bounds.
+- [ ] Add lexer unit tests: unterminated fence, blank edge lines, CRLF input,
+      backtick inside a content line, a fence nested in an inline map, and
+      byte-identical values across repeated runs.
+
+### 11.2 Heredoc in parser, formatter, and converter
+
+- [ ] Accept the fence token in every value position that currently accepts a
+      string: generic block values, `with` entries, checks, defaults, raw
+      blocks, and model attributes.
+- [ ] Teach the `.midas` formatter to print heredocs for values containing a
+      newline, re-indenting content deterministically to the value position.
+- [ ] Extend `schema format --check` and the converter: TOML-to-MIDAS emits
+      heredocs for multi-line values; MIDAS-to-TOML emits verbatim literal
+      strings.
+- [ ] Add tests: format idempotence with fences, `--check` failure on
+      non-canonical fences, and converter round-trips in both directions with
+      an empty IR diff.
+
+### 11.3 CTE sugar for views
+
+- [ ] Add optional `with` (ordered map) and `recursive` (boolean) fields to the
+      view AST node in `crates/midas-schema/src/schema/ast/routines.rs`, with
+      serde defaults; cover plain and materialized views.
+- [ ] Add the TOML spelling (`with = { monthly = "select ..." }`) and the
+      `.midas` spelling (`with = { monthly = sql`...` }`) through the existing
+      lower path.
+- [ ] Compose at `resolve`: prefix the definition with
+      `with [recursive] name as (body), ...` in insertion order, then build the
+      same IR view node as today.
+- [ ] Validate in `crates/midas-schema/src/schema/validate.rs`: duplicate CTE
+      names rejected; `;` rejected inside CTE bodies; a definition that already
+      starts with `with` plus a non-empty map is an error; `recursive = true`
+      with an empty map is an error; CTE names must match
+      `[a-zA-Z_][a-zA-Z0-9_]*` and must not be `recursive`.
+- [ ] Regenerate `schema.schema.json`; the new properties are optional and
+      additive under the v1 rule.
+- [ ] Add tests for every validation rule, composition order, and
+      materialized views.
+
+### 11.4 Parity, determinism, and fuzz
+
+- [ ] Add a parity fixture pair with a heredoc body and a CTE view;
+      `ir(toml) == ir(midas)` and `create_sql(toml) == create_sql(midas)`.
+- [ ] Extend the kitchen-sink fixture: every string-bearing field gets a
+      heredoc case; conversion must lower and re-lower with an unchanged IR.
+- [ ] Add a determinism test: parsing and emitting the same fixture twice
+      produces byte-identical SQL.
+- [ ] Add a semicolon matrix test: fences in scalar slots reject `;` with a
+      span; fences in `body` and `[[raw]]` accept it.
+- [ ] Extend `fuzz_midas_parser` corpora with fence inputs and rerun the
+      30-second smoke job.
+- [ ] Add examples: a CTE view to the `schemas/` fixtures listed in
+      `schemas/README.md` and a heredoc body to the `.midas` fixture pair.
+
+### 11.5 Optional `schema lint`
+
+- [ ] Reuse the existing `sqlparser` dependency in `crates/midas-schema` (used
+      by `offline/` today); no new dependency and no new feature flag.
+- [ ] Add `schema lint <path>`: parse view definitions and CTE bodies with
+      `sqlparser`, resolve table references against the IR, and print warnings
+      with file, line, and column for unknown tables and columns.
+- [ ] Warnings never change the exit status of schema validation; `schema
+      lint` exits non-zero only when the schema itself fails to load.
+- [ ] Add tests: unknown table warns, known table is silent, malformed body
+      SQL warns with a parse note, and `--json` emits a stable warning shape.
+
+### 11.6 Documentation, stability, and CI
+
+- [ ] Extend `docs/schema-midas.md` with the fence grammar, the normalization
+      spec, and the `with`/`recursive` spelling.
+- [ ] Extend `docs/dsl.md` with the view `with` and `recursive` TOML fields.
+- [ ] Update `docs/stability.md`: fences are an alternate spelling and `with`
+      is an additive optional field under the v1 rule.
+- [ ] Record the authoring milestone in `docs/roadmap.md` next to M8.
+- [ ] Extend the parity CI job to run the new fixtures and both formatters.
+
+## Acceptance criteria
+
+- AC-11.1 A heredoc value lowers to the same IR as its string sibling and emits
+  byte-identical SQL.
+- AC-11.2 Fence normalization is deterministic and idempotent; repeated runs
+  produce identical values and SQL bytes.
+- AC-11.3 Existing string syntax emits unchanged bytes; no legacy schema's SQL
+  output changes.
+- AC-11.4 Semicolon rules are unchanged and positional, with spans in errors.
+- AC-11.5 `with` sugar ships in TOML and `.midas`, composes deterministically
+  at resolve, and leaves the IR, diff, state, and `db pull` unchanged.
+- AC-11.6 `with` validation rejects duplicate names, semicolons, conflicting
+  definitions, and the `recursive` CTE name with actionable errors.
+- AC-11.7 Formatting is idempotent with fences and `schema convert` round-trips
+  TOML -> MIDAS -> TOML with an empty IR diff.
+- AC-11.8 The kitchen-sink fixture proves every string-bearing field has a
+  heredoc spelling.
+- AC-11.9 Fuzz corpora include fences and the smoke job stays green.
+- AC-11.10 `schema lint` reports unknown references as warnings with file,
+  line, and column, and never fails a valid schema.
+- AC-11.11 Docs, stability policy, roadmap, parity CI, and `schema.schema.json`
+  are updated and green.
