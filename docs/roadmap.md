@@ -118,7 +118,7 @@ midas migrate dev --name add_jobs
 
 - [ ] Convert to a Cargo workspace:
   - `midas` — core library (current `src/lib.rs`, `commander`, `lookup`, `sequel`, `schema`, `sqlx`, `codegen`)
-  - `midas-cli` — the `midas` and `cargo-migrate` binaries
+  - `midas-migrate-cli` — the `midas` and `cargo-migrate` binaries
   - `midas-macros` — `migrate!` and, later, `query!`
 - [ ] Add `src/error.rs` with a `thiserror` enum. Stop exposing `anyhow::Result` in
       public APIs.

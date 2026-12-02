@@ -33,7 +33,7 @@ jobs:
           import json, subprocess
           meta = json.loads(subprocess.check_output(["cargo", "metadata", "--no-deps", "--format-version", "1"]))
           names = sorted(package["name"] for package in meta["packages"])
-          expected = ["midas", "midas-cli", "midas-macros", "midas-schema"]
+          expected = ["midas", "midas-macros", "midas-migrate-cli", "midas-schema"]
           if names != expected:
               raise SystemExit(f"unexpected workspace packages: {names} != {expected}")
           PY
@@ -56,11 +56,11 @@ jobs:
         with:
           toolchain: stable
       - name: Build midas
-        run: cargo build -p midas-cli --locked --quiet
+        run: cargo build -p midas-migrate-cli --locked --quiet
       - name: Run DSL v1 stability tests
         run: cargo test -p midas-schema --test phase8_stability --locked --quiet
       - name: Run schema compatibility CLI tests
-        run: cargo test -p midas-cli --test phase8 --locked --quiet
+        run: cargo test -p midas-migrate-cli --test phase8 --locked --quiet
       - name: Check generated JSON Schema is current
         run: |
           target/debug/midas schema json-schema --output "$RUNNER_TEMP/schema.schema.json"
@@ -94,9 +94,9 @@ jobs:
       - name: Run parity tests
         run: cargo test -p midas-schema --test phase9_parity --test phase11 --locked --quiet
       - name: Run schema.midas CLI tests
-        run: cargo test -p midas-cli --test phase9 --test phase11 --locked --quiet
+        run: cargo test -p midas-migrate-cli --test phase9 --test phase11 --locked --quiet
       - name: Build midas
-        run: cargo build -p midas-cli --locked --quiet
+        run: cargo build -p midas-migrate-cli --locked --quiet
       - name: Validate and format-check schema.midas examples
         run: |
           set -eu
@@ -273,12 +273,12 @@ jobs:
           --no-default-features --features postgres,rustls,sqlx-toml
       - name: Create database with Midas
         run: >-
-          cargo run --locked -p midas-cli --all-features --
+          cargo run --locked -p midas-migrate-cli --all-features --
           --database "$DATABASE_URL" db create
           --from-migrations crates/midas/tests/fixtures/sqlx-export/migrations
       - name: Export SQLx migrations
         run: >-
-          cargo run --locked -p midas-cli --all-features --
+          cargo run --locked -p midas-migrate-cli --all-features --
           --source crates/midas/tests/fixtures/sqlx-export/migrations
           migrate export --format sqlx --out /tmp/sqlx-export
       - name: Run sqlx migrate against the export
@@ -319,7 +319,7 @@ jobs:
           --no-default-features --features postgres,rustls,sqlx-toml
       - name: Create schema-only database
         run: >-
-          cargo run --locked -p midas-cli --all-features --
+          cargo run --locked -p midas-migrate-cli --all-features --
           --database "$DATABASE_URL" db create
           --from-migrations crates/midas/tests/fixtures/sqlx-prepare/migrations
       - name: Prepare offline metadata
@@ -332,7 +332,7 @@ jobs:
         run: cp -r crates/midas/tests/fixtures/sqlx-prepare/.sqlx /tmp/sqlx-expected
       - name: Generate metadata with midas prepare
         run: >-
-          cargo run --locked -p midas-cli --all-features -- prepare
+          cargo run --locked -p midas-migrate-cli --all-features -- prepare
           --schema crates/midas/tests/fixtures/sqlx-prepare/schema.toml
           --path crates/midas/tests/fixtures/sqlx-prepare
       - name: Compare midas and cargo sqlx metadata
@@ -508,7 +508,7 @@ jobs:
           -- --ignored --test-threads=1
       - name: Run CLI integration suites
         run: >-
-          cargo test --locked -p midas-cli --all-features --quiet
+          cargo test --locked -p midas-migrate-cli --all-features --quiet
           --test phase5 --test phase7
           -- --ignored --test-threads=1
   sqlite-integration:
@@ -534,7 +534,7 @@ jobs:
           --test phase4_diff --test phase7_hardening
       - name: Run CLI seeding and setup suites
         run: >-
-          cargo test --locked -p midas-cli --all-features --quiet
+          cargo test --locked -p midas-migrate-cli --all-features --quiet
           --test phase10
   fuzz-smoke:
     runs-on: ubuntu-latest
@@ -591,9 +591,9 @@ jobs:
       - name: Install cargo-deb
         run: cargo install cargo-deb --locked
       - name: Build release binary
-        run: cargo build --release --locked -p midas-cli --features sqlite-bundled
+        run: cargo build --release --locked -p midas-migrate-cli --features sqlite-bundled
       - name: Build deb package
-        run: cargo deb -p midas-cli --no-build
+        run: cargo deb -p midas-migrate-cli --no-build
       - name: Install and run the deb in a container
         run: |
           docker run --rm -v "$PWD/target/debian:/debs:ro" ubuntu:24.04 bash -c \

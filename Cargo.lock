@@ -1960,7 +1960,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "midas-cli"
+name = "midas-macros"
+version = "0.8.0"
+
+[[package]]
+name = "midas-migrate-cli"
 version = "0.8.0"
 dependencies = [
  "anyhow",
@@ -1984,10 +1988,6 @@ dependencies = [
  "tracing-subscriber",
  "trycmd",
 ]
-
-[[package]]
-name = "midas-macros"
-version = "0.8.0"
 
 [[package]]
 name = "midas-schema"

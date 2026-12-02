@@ -1,5 +1,5 @@
 [package]
-name = "midas-cli"
+name = "midas-migrate-cli"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
@@ -11,6 +11,9 @@ keywords.workspace = true
 description = "Do painless migration 🦀"
 readme = "../../README.md"
 default-run = "midas"
+
+[lib]
+name = "midas_cli"
 
 [features]
 default = ["cli", "postgres", "sqlite", "codegen-uuid", "codegen-chrono", "codegen-json", "codegen-decimal"]

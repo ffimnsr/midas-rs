@@ -50,7 +50,7 @@ midas setup --from schema --accept-data-loss
 `.midas/state.json`, and seeds `seed.toml`. Re-running it skips seeding while
 the tables contain rows; `midas faker --reset --yes` replaces the seed data.
 
-From the repository root, `midas` is available after `cargo build -p midas-cli`
+From the repository root, `midas` is available after `cargo build -p midas-migrate-cli`
 at `target/debug/midas`.
 
 Expected output:

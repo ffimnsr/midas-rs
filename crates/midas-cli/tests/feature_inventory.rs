@@ -4,7 +4,7 @@ const CLI_MANIFEST: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/Ca
 const WORKSPACE_MANIFEST: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../Cargo.toml"));
 
 fn cli_manifest() -> toml::Value {
-  toml::from_str(CLI_MANIFEST).expect("valid midas-cli manifest")
+  toml::from_str(CLI_MANIFEST).expect("valid midas-migrate-cli manifest")
 }
 
 fn workspace_manifest() -> toml::Value {

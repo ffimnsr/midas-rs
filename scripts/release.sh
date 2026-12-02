@@ -12,7 +12,7 @@ readonly PUBLISH_ORDER=(
   midas-macros
   midas
   midas-schema
-  midas-cli
+  midas-migrate-cli
 )
 
 usage() {
@@ -130,7 +130,7 @@ update_manifest_version() {
       next
     }
 
-    section == "deps" && /^(midas|midas-cli|midas-macros|midas-schema) = \{/ {
+    section == "deps" && /^(midas|midas-migrate-cli|midas-macros|midas-schema) = \{/ {
       if ($0 ~ /version = "[^"]*"/) {
         sub(/version = "[^"]*"/, "version = \"" version "\"")
       } else {

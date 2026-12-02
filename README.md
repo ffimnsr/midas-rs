@@ -168,10 +168,10 @@ TLS is compiled in through Cargo features:
 
 ```shell
 # Pure-Rust TLS (preferred)
-cargo install midas-cli --features tls-rustls
+cargo install midas-migrate-cli --features tls-rustls
 
 # Platform TLS via native-tls / OpenSSL
-cargo install midas-cli --features tls-native-tls
+cargo install midas-migrate-cli --features tls-native-tls
 ```
 
 The rustls backend trusts the operating system certificate store; native CAs and
@@ -225,10 +225,10 @@ builds should enable the bundled driver so the binary stays self-contained:
 
 ```bash
 # Uses the system libsqlite3 (requires libsqlite3-dev / sqlite-devel)
-cargo install midas-cli
+cargo install midas-migrate-cli
 
 # Static, self-contained SQLite (recommended for release installs)
-cargo install midas-cli --features sqlite-bundled
+cargo install midas-migrate-cli --features sqlite-bundled
 ```
 
 ### For containers

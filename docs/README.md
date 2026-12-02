@@ -119,7 +119,7 @@ Binary for different OS distribution can be downloaded [here](https://github.com
 If you're into **Rust**, then midas can be installed with `cargo`. The minimum supported version of Rust is `1.99.0`. The binaries produce may be bigger than expected as it contains debug symbols.
 
 ```bash
-cargo install midas-cli
+cargo install midas-migrate-cli
 ```
 
 ### For containers
