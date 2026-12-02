@@ -641,7 +641,7 @@ minimum bar before M1 can be considered complete.
 
 ### 9.6 Schema layer
 
-Phase 8 in `ISSUES.md` defines the current v1 compatibility contract and state
+`docs/stability.md` defines the current v1 compatibility contract and state
 format version; keep this section aligned with it.
 
 - [ ] Decide whether data migrations/backfills and `seed.toml` ship in 1.0; the DSL doc
