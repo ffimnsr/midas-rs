@@ -7,5 +7,5 @@ if ! command -V sudo; then
 fi
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends \
-  zsh xz-utils liblz4-tool musl-tools brotli zstd perl gcc pkg-config \
+  zsh xz-utils lz4 musl-tools brotli zstd perl gcc pkg-config \
   libssl-dev libsqlite3-dev
