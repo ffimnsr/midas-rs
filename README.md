@@ -188,7 +188,7 @@ For more info see `--help`.
 
 The binary name for midas are `midas` and `cargo-migrate`.
 
-Binary for different OS distribution can be downloaded [here](https://github.com/ffimnsr/midas/releases). Linux, macOS, and Windows are supported.
+Binary for different OS distribution can be downloaded [here](https://github.com/ffimnsr/midas-rs/releases). Linux (musl) and macOS (Apple Silicon) are supported.
 
 ### Install using script
 

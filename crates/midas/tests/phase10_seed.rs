@@ -1,3 +1,5 @@
+#![cfg(feature = "sqlite")]
+
 //! Phase 10 seed engine integration tests against SQLite.
 //!
 //! Every test owns its temporary database and never mutates process state.

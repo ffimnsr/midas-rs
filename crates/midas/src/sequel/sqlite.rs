@@ -635,11 +635,24 @@ fn normalize_path(raw: &str) -> String {
   if rest.is_empty() || rest == ":memory:" {
     return ":memory:".to_string();
   }
-  if rest.starts_with('/') || rest.starts_with("./") || rest.starts_with("../") {
+  if is_absolute_path(rest) {
     rest.to_string()
   } else {
     format!("./{rest}")
   }
+}
+
+fn is_absolute_path(path: &str) -> bool {
+  if path.starts_with('/') || path.starts_with("./") || path.starts_with("../") {
+    return true;
+  }
+  let bytes = path.as_bytes();
+  // Windows drive path such as `C:\data\midas.db3` or `C:/data/midas.db3`.
+  if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+    return true;
+  }
+  // Windows UNC path such as `\\server\share\midas.db3`.
+  path.starts_with("\\\\")
 }
 
 impl SeedReader for Sqlite {
@@ -702,6 +715,12 @@ mod tests {
     assert_eq!(normalize_path("sqlite:data.db3"), "./data.db3");
     assert_eq!(normalize_path("data.db3"), "./data.db3");
     assert_eq!(normalize_path(":memory:"), ":memory:");
+    assert_eq!(normalize_path("C:\\data\\midas.db3"), "C:\\data\\midas.db3");
+    assert_eq!(normalize_path("C:/data/midas.db3"), "C:/data/midas.db3");
+    assert_eq!(
+      normalize_path("\\\\server\\share\\midas.db3"),
+      "\\\\server\\share\\midas.db3"
+    );
   }
 
   #[test]

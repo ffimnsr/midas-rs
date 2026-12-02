@@ -1,8 +1,6 @@
-use sqlx::{
-  FromRow,
-  PgPool,
-};
+use sqlx::{FromRow, PgPool};
 
+#[allow(dead_code)]
 #[derive(Debug, FromRow)]
 struct User {
   id: i64,
@@ -24,11 +22,7 @@ async fn main() -> Result<(), sqlx::Error> {
     .fetch_one(&pool)
     .await?;
 
-  println!(
-    "count={count:?} users={} inserted={:?}",
-    users.len(),
-    inserted.id
-  );
+  println!("count={count:?} users={} inserted={:?}", users.len(), inserted.id);
   Ok(())
 }
 

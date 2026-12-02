@@ -62,14 +62,22 @@ pub fn live(config: &Config) -> Result<Resolved> {
           .collect(),
       })
     },
-    DatabaseEngine::Sqlite => {
-      let output = midas::seed::sqlite::introspect(config)?;
-      Ok(Resolved {
-        schema: output.schema,
-        warnings: output.warnings,
-      })
-    },
+    DatabaseEngine::Sqlite => sqlite_live(config),
   }
+}
+
+#[cfg(feature = "sqlite")]
+fn sqlite_live(config: &Config) -> Result<Resolved> {
+  let output = midas::seed::sqlite::introspect(config)?;
+  Ok(Resolved {
+    schema: output.schema,
+    warnings: output.warnings,
+  })
+}
+
+#[cfg(not(feature = "sqlite"))]
+fn sqlite_live(_: &Config) -> Result<Resolved> {
+  anyhow::bail!("SQLite seeding support is not enabled in this build")
 }
 
 /// Build seed metadata from a schema source without a database connection.

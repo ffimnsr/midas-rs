@@ -69,8 +69,8 @@ section = "utility"
 assets = [
   ["target/release/midas", "usr/bin/", "755"],
   ["target/release/cargo-migrate", "usr/bin/", "755"],
-  ["COPYRIGHT", "usr/share/doc/midas/", "644"],
-  ["LICENSE-MIT", "usr/share/doc/midas/", "644"],
-  ["LICENSE-APACHE", "usr/share/doc/midas/", "644"],
-  ["README.md", "usr/share/doc/midas/README", "644"],
+  ["../../COPYRIGHT", "usr/share/doc/midas/", "644"],
+  ["../../LICENSE-MIT", "usr/share/doc/midas/", "644"],
+  ["../../LICENSE-APACHE", "usr/share/doc/midas/", "644"],
+  ["../../README.md", "usr/share/doc/midas/README", "644"],
 ]

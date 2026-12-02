@@ -14,4 +14,4 @@ COPY --from=builder /usr/src/midas/target/x86_64-unknown-linux-musl/release/mida
 COPY --from=builder /usr/src/midas/target/x86_64-unknown-linux-musl/release/cargo-migrate .
 COPY COPYRIGHT LICENSE-APACHE LICENSE-MIT .
 USER 1000
-CMD ["./midas"]
+ENTRYPOINT ["./midas"]

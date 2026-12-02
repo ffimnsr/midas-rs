@@ -47,7 +47,7 @@ primary_key = ["id"]
 name = "id"
 type = "bigint"
 nullable = false
-identity = true
+identity = { always = true }
 
 [[table.column]]
 name = "public_id"
@@ -80,7 +80,7 @@ primary_key = ["id"]
 name = "id"
 type = "bigint"
 nullable = false
-identity = true
+identity = { always = true }
 
 [[table.column]]
 name = "org_id"
