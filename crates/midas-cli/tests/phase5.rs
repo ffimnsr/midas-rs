@@ -272,7 +272,7 @@ fn db_create_from_schema_supports_sqlx_prepare() {
   .expect("manifest");
   fs::write(
     temp.path().join("src/main.rs"),
-    "async fn row(pool: &sqlx::PgPool) -> sqlx::Result<i64> {\n  let record = sqlx::query!(\"select id from widget\").fetch_one(pool).await?;\n  Ok(record.id)\n}\n\nfn main() {}\n",
+    "#[allow(dead_code)]\nasync fn row(pool: &sqlx::PgPool) -> sqlx::Result<i64> {\n  let record = sqlx::query!(\"select id from widget\").fetch_one(pool).await?;\n  Ok(record.id)\n}\n\nfn main() {}",
   )
   .expect("main");
 
